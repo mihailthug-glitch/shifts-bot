@@ -1177,7 +1177,7 @@
         return;
       }
       const old = state.savingsGoal || {};
-      state.savingsGoal = { title, target: Math.round(target * 100) / 100, saved: Math.max(0, Number(old.saved) || 0), currency, deadline };
+      state.savingsGoal = { title, target: Math.round(target * 100) / 100, saved: old.currency === currency ? Math.max(0, Number(old.saved) || 0) : 0, currency, deadline };
       save();
       renderSavingsGoal();
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
