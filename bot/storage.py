@@ -99,6 +99,14 @@ class SqliteStorage:
 
 def make_storage(database_url: str, sqlite_path: str = "data.db"):
     if database_url:
+        if "${{" in database_url or not database_url.startswith(("postgres://", "postgresql://")):
+            logger.error(
+                "DATABASE_URL задан, но выглядит неверно (начало: %r). "
+                "Нужна строка вида postgresql://... — скопируй её из Postgres → Variables.",
+                database_url[:12],
+            )
+        host = database_url.split("@")[-1].split("/")[0] if "@" in database_url else "?"
+        logger.info("Использую Postgres: %s", host)
         return PostgresStorage(database_url)
     logger.warning(
         "DATABASE_URL не задан — использую локальный SQLite (%s). "

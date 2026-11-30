@@ -9,7 +9,7 @@ from aiogram.types import MenuButtonWebApp, WebAppInfo
 from aiohttp import web
 
 from bot.api import create_app
-from bot.config import BOT_TOKEN, DATABASE_URL, PORT, SQLITE_PATH, webapp_url
+from bot.config import BOT_TOKEN, DATABASE_URL, DB_ENV_NAMES, PORT, SQLITE_PATH, webapp_url
 from bot.storage import make_storage
 from bot.handlers import start
 
@@ -27,6 +27,7 @@ async def main() -> None:
     # Подключаем роутеры
     dp.include_router(start.router)
 
+    logger.info("Переменные окружения (имена), связанные с БД/Railway: %s", DB_ENV_NAMES or "нет")
     storage = make_storage(DATABASE_URL, SQLITE_PATH)
     await storage.init()
 
