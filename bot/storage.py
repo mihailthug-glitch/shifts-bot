@@ -30,6 +30,15 @@ class PostgresStorage:
                 )
                 """
             )
+            await conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS motivation_subscribers (
+                    chat_id BIGINT PRIMARY KEY,
+                    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                )
+                """
+            )
 
     async def get(self, user_id: int) -> Optional[dict]:
         async with self.pool.acquire() as conn:
@@ -47,6 +56,26 @@ class PostgresStorage:
                 user_id,
                 json.dumps(data, ensure_ascii=False),
             )
+
+    async def set_motivation_subscription(self, chat_id: int, enabled: bool) -> None:
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                """
+                INSERT INTO motivation_subscribers (chat_id, enabled, updated_at)
+                VALUES ($1, $2, now())
+                ON CONFLICT (chat_id) DO UPDATE
+                SET enabled = EXCLUDED.enabled, updated_at = now()
+                """,
+                chat_id,
+                enabled,
+            )
+
+    async def get_motivation_subscribers(self) -> list[int]:
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT chat_id FROM motivation_subscribers WHERE enabled = TRUE"
+            )
+        return [int(row["chat_id"]) for row in rows]
 
     async def close(self) -> None:
         if self.pool:
@@ -66,6 +95,11 @@ class SqliteStorage:
                 conn.execute(
                     "CREATE TABLE IF NOT EXISTS user_data ("
                     "user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, "
+                    "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+                )
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS motivation_subscribers ("
+                    "chat_id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, "
                     "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
                 )
 
@@ -92,6 +126,29 @@ class SqliteStorage:
                 )
 
         await asyncio.to_thread(_put)
+
+    async def set_motivation_subscription(self, chat_id: int, enabled: bool) -> None:
+        def _set() -> None:
+            with self._connect() as conn:
+                conn.execute(
+                    "INSERT INTO motivation_subscribers (chat_id, enabled, updated_at) "
+                    "VALUES (?, ?, CURRENT_TIMESTAMP) "
+                    "ON CONFLICT(chat_id) DO UPDATE SET "
+                    "enabled = excluded.enabled, updated_at = CURRENT_TIMESTAMP",
+                    (chat_id, 1 if enabled else 0),
+                )
+
+        await asyncio.to_thread(_set)
+
+    async def get_motivation_subscribers(self) -> list[int]:
+        def _get() -> list[int]:
+            with self._connect() as conn:
+                rows = conn.execute(
+                    "SELECT chat_id FROM motivation_subscribers WHERE enabled = 1"
+                ).fetchall()
+            return [int(row[0]) for row in rows]
+
+        return await asyncio.to_thread(_get)
 
     async def close(self) -> None:
         pass
