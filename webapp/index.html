@@ -1672,8 +1672,10 @@
     function monthFinancials(prefix) {
       let hours = 0, earned = 0, expenses = 0, extraIncome = 0;
       const mainRate = Number(state.rate) || 0;
+      const now = new Date();
+      const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
       Object.entries(state.days || {}).forEach(([key, day]) => {
-        if (!key.startsWith(prefix) || !day || typeof day !== 'object') return;
+        if (!key.startsWith(prefix) || key > todayKey || !day || typeof day !== 'object') return;
         const h = Math.max(0, Number(day.hours) || 0);
         const rate = day.rate !== undefined && day.rate !== null && day.rate !== '' ? Math.max(0, Number(day.rate) || 0) : mainRate;
         hours += h;
@@ -1783,8 +1785,10 @@
 
     // ---------- Лига: личный прогресс, без онлайн-рейтинга ----------
     function renderLeague() {
+      const now = new Date();
+      const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
       const workDays = Object.entries(state.days || {}).filter(([key,day]) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(key) && day && Number(day.hours) > 0
+        /^\d{4}-\d{2}-\d{2}$/.test(key) && key <= todayKey && day && Number(day.hours) > 0
       );
       const shiftCount = workDays.length;
       const extraCount = workDays.filter(([,day]) => day.type === 'extra').length;
