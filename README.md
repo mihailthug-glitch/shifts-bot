@@ -23,5 +23,9 @@ python -m bot.main
 
 1. Создай проект на [railway.app](https://railway.app)
 2. Подключи этот репозиторий
-3. Добавь переменную окружения `BOT_TOKEN`
+3. Добавь переменные окружения `BOT_TOKEN` и `WEBAPP_URL`
 4. Deploy
+
+## Mini App (GitHub Pages)
+
+Settings → Pages → Source: **GitHub Actions**. После пуша в `main` папка `webapp/` публикуется на `https://<ник>.github.io/shifts-bot/` — этот адрес и есть `WEBAPP_URL`. Бот при старте сам ставит кнопку меню.
