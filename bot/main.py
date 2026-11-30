@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -17,6 +19,42 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+MOTIVATION_MESSAGES = [
+    "🌱 Новая неделя — новый шанс стать ближе к своей цели. Не обязательно делать всё идеально: достаточно двигаться вперёд шаг за шагом.",
+    "💪 Твоя работа — это часть большого плана. Береги силы, отмечай прогресс и помни, ради чего стараешься.",
+    "🎯 Маленькие суммы и маленькие шаги складываются в большие результаты. На этой неделе выбери одну финансовую цель и двигайся к ней.",
+    "🔥 Не сравнивай свой темп с чужим. Стабильность, грамотный отдых и последовательность сильнее одного рывка на износ.",
+    "✨ Проверь свой календарь смен, запланируй отдых и оставь место для жизни вне работы. Баланс тоже приближает к цели.",
+    "🚀 Каждая неделя — возможность стать чуть увереннее в завтрашнем дне. Отметь даже небольшой личный прогресс."
+]
+
+
+async def motivation_scheduler(bot: Bot, storage) -> None:
+    timezone = ZoneInfo("Europe/Warsaw")
+    message_index = 0
+    while True:
+        now = datetime.now(timezone)
+        days_until_monday = (0 - now.weekday()) % 7
+        next_run = now.replace(hour=9, minute=0, second=0, microsecond=0) + timedelta(days=days_until_monday)
+        if next_run <= now:
+            next_run += timedelta(days=7)
+        await asyncio.sleep(max(1, (next_run - now).total_seconds()))
+
+        try:
+            chat_ids = await storage.get_motivation_subscribers()
+        except Exception:
+            logger.exception("Не удалось получить подписчиков мотивации")
+            continue
+
+        message = "🌟 <b>Твоя мотивация на неделю</b>\n\n" + MOTIVATION_MESSAGES[message_index % len(MOTIVATION_MESSAGES)]
+        message_index += 1
+        for chat_id in chat_ids:
+            try:
+                await bot.send_message(chat_id, message)
+            except Exception:
+                logger.exception("Не удалось отправить мотивацию в чат %s", chat_id)
+
+
 async def main() -> None:
     bot = Bot(
         token=BOT_TOKEN,
@@ -30,6 +68,7 @@ async def main() -> None:
     logger.info("Переменные окружения (имена), связанные с БД/Railway: %s", DB_ENV_NAMES or "нет")
     storage = make_storage(DATABASE_URL, SQLITE_PATH)
     await storage.init()
+    dp["storage"] = storage
 
     runner = web.AppRunner(create_app(BOT_TOKEN, storage))
     await runner.setup()
@@ -44,9 +83,15 @@ async def main() -> None:
         logger.info("Menu button -> %s", url)
 
     logger.info("Бот запускается...")
+    scheduler_task = asyncio.create_task(motivation_scheduler(bot, storage))
     try:
         await dp.start_polling(bot)
     finally:
+        scheduler_task.cancel()
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
         await runner.cleanup()
         await storage.close()
 
