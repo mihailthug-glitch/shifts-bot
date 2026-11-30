@@ -8,14 +8,14 @@ def main_keyboard() -> InlineKeyboardMarkup:
     if WEBAPP_URL:
         buttons.append([
             InlineKeyboardButton(
-                text="📅 Открыть календарь смен",
+                text="📅 Открыть приложение",
                 web_app=WebAppInfo(url=WEBAPP_URL)
             )
         ])
     else:
         buttons.append([
             InlineKeyboardButton(
-                text="📅 Открыть календарь смен (скоро)",
+                text="📅 Открыть приложение (скоро)",
                 callback_data="open_app"
             )
         ])

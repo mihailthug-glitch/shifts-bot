@@ -3,64 +3,988 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Смены — Календарь и Заработок</title>
+  <title>Смены</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #0f0f12;
-      --card: #1a1a21;
-      --accent: #3b82f6;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #0a0a0a;
+      --card: rgba(18, 18, 18, 0.92);
+      --card-border: rgba(245, 230, 200, 0.15);
+      --text: #f5e6c8;
+      --muted: #a89880;
+      --pink: #e83e8c;
+      --pink-soft: rgba(232, 62, 140, 0.25);
+      --black-shift: #1a1a1a;
+      --red: #c41e3a;
+      --red-soft: rgba(196, 30, 58, 0.3);
+      --green: #2ecc71;
+      --green-soft: rgba(46, 204, 113, 0.25);
+      --accent: #f5e6c8;
+      --burgundy: #6b0f1a;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px;
+      overflow-x: hidden;
     }
-    .header { text-align: center; margin-bottom: 24px; padding-top: 8px; }
-    .header h1 { font-size: 22px; font-weight: 700; }
-    .header p { color: var(--muted); font-size: 14px; margin-top: 4px; }
-    .card {
+
+    .bg {
+      position: fixed;
+      inset: 0;
+      background: url('./bg.jpg') center/cover no-repeat;
+      z-index: 0;
+    }
+    .bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.82) 60%, rgba(0,0,0,0.92) 100%);
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 16px 16px 90px;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    #screen-welcome, #screen-hello {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding-bottom: 40px;
+    }
+
+    .welcome-card {
       background: var(--card);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 16px;
-      padding: 20px;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 340px;
+      backdrop-filter: blur(12px);
     }
-    .card h2 { font-size: 16px; margin-bottom: 8px; }
-    .card p { color: var(--muted); font-size: 14px; line-height: 1.5; }
-    .badge {
-      display: inline-block;
-      background: rgba(59, 130, 246, 0.15);
+
+    .welcome-card h1 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .welcome-card p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .input-name {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .input-name:focus {
+      border-color: var(--pink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink), #c2185b);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+
+    .hello-name {
+      font-size: 26px;
+      font-weight: 800;
+      margin: 8px 0 24px;
       color: var(--accent);
+    }
+
+    .header-main {
+      text-align: center;
+      margin-bottom: 18px;
+      padding-top: 6px;
+    }
+    .header-main h1 {
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .header-main .month-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .stats-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-card .label {
       font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card .value {
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .stat-card .value.green { color: var(--green); }
+    .stat-card .value.red { color: var(--red); }
+    .stat-card .value.pink { color: var(--pink); }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .stat-input {
+      flex: 1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      width: 100%;
+    }
+    .stat-input:focus { border-color: var(--pink); }
+
+    .btn-sm {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      background: linear-gradient(135deg, var(--pink), #c2185b);
+      color: #fff;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .mini-stats .stat-card .value {
+      font-size: 18px;
+    }
+
+    .month-btn-wrap {
       margin-top: 12px;
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .cal-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .cal-nav {
+      display: flex;
+      gap: 8px;
+    }
+    .cal-nav button {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .type-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .type-btn {
+      padding: 10px 4px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      background: var(--card);
+      color: var(--text);
+    }
+    .type-btn.active-day { background: var(--pink-soft); border-color: var(--pink); color: #ff9ec5; }
+    .type-btn.active-night { background: rgba(255,255,255,0.08); border-color: #888; color: #ddd; }
+    .type-btn.active-off { background: var(--red-soft); border-color: var(--red); color: #ff7a8a; }
+    .type-btn.active-extra { background: var(--green-soft); border-color: var(--green); color: #7dffa8; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .cal-weekday {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 6px 0;
+      font-weight: 600;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.04);
+      border: 2px solid transparent;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-day.empty { background: transparent; cursor: default; }
+    .cal-day.today { border-color: var(--accent); }
+    .cal-day.selected { outline: 2px solid #fff; outline-offset: -2px; }
+    .cal-day.type-day { background: var(--pink-soft); border-color: var(--pink); color: #ffb6d5; }
+    .cal-day.type-night { background: #111; border-color: #555; color: #ccc; }
+    .cal-day.type-off { background: var(--red-soft); border-color: var(--red); color: #ff8a9a; }
+    .cal-day.type-extra { background: var(--green-soft); border-color: var(--green); color: #8affb0; }
+    .cal-day.has-hours::after {
+      content: '';
+      position: absolute;
+      bottom: 3px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .cal-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .cal-actions .btn { flex: 1; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: #141414;
+      border: 1px solid var(--card-border);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 18px 30px;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal h3 {
+      font-size: 17px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .hours-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hours-btns button {
+      padding: 12px 0;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .hours-btns button.active {
+      background: var(--pink-soft);
+      border-color: var(--pink);
+      color: #ff9ec5;
+    }
+
+    .modal-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .modal-row input {
+      flex: 1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .modal-actions .btn { flex: 1; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10,10,10,0.95);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      z-index: 50;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+      backdrop-filter: blur(12px);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+    .nav-item.active { color: var(--pink); }
+    .nav-item span.icon { font-size: 20px; }
+
+    .month-list {
+      max-height: 50vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .month-item {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid transparent;
+      text-align: center;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .month-item.active {
+      border-color: var(--pink);
+      background: var(--pink-soft);
+      color: #ff9ec5;
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>📅 Смены</h1>
-    <p>Календарь и подсчёт заработка</p>
+  <div class="bg"></div>
+
+  <div class="app">
+    <div id="screen-welcome" class="screen">
+      <div class="welcome-card">
+        <h1>Как тебя зовут?</h1>
+        <p>Это имя будет отображаться при каждом входе</p>
+        <input class="input-name" id="nameInput" type="text" placeholder="Твоё имя" maxlength="24" />
+        <button class="btn btn-primary" id="saveNameBtn">Сохранить</button>
+      </div>
+    </div>
+
+    <div id="screen-hello" class="screen">
+      <div class="welcome-card">
+        <h1>Привет!</h1>
+        <div class="hello-name" id="helloName">—</div>
+        <button class="btn btn-primary" id="enterBtn">Вход</button>
+      </div>
+    </div>
+
+    <div id="screen-main" class="screen">
+      <div class="header-main">
+        <h1 id="mainGreeting">Главная</h1>
+        <div class="month-label" id="currentMonthLabel">—</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">Заработано</div>
+          <div class="value pink" id="earnedValue">0 PLN</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="label">Ставка (PLN/час)</div>
+          <div class="value" id="rateValue">0</div>
+          <div class="stat-row">
+            <input class="stat-input" id="rateInput" type="number" min="0" step="0.5" placeholder="Новая ставка" />
+            <button class="btn-sm" id="saveRateBtn">Сохранить</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="label">Вычеты (PLN)</div>
+          <div class="value" id="deductValue">0</div>
+          <div class="stat-row">
+            <input class="stat-input" id="deductInput" type="number" min="0" step="1" placeholder="Сумма вычетов" />
+            <button class="btn-sm" id="saveDeductBtn">Сохранить</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="label">Итого</div>
+          <div class="value" id="totalValue">0 PLN</div>
+        </div>
+
+        <div class="mini-stats">
+          <div class="stat-card">
+            <div class="label">Смены</div>
+            <div class="value" id="shiftsCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Доп. смены</div>
+            <div class="value" id="extraCount">0</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="label">Часы</div>
+          <div class="value" id="hoursValue">0 ч</div>
+        </div>
+
+        <div class="month-btn-wrap">
+          <button class="btn btn-secondary" id="pickMonthBtn">Выбрать месяц</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-calendar" class="screen">
+      <div class="cal-header">
+        <h2 id="calMonthTitle">—</h2>
+        <div class="cal-nav">
+          <button id="prevMonth">‹</button>
+          <button id="nextMonth">›</button>
+        </div>
+      </div>
+
+      <div class="type-btns">
+        <button class="type-btn" data-type="day" id="btnDay">Дневная</button>
+        <button class="type-btn" data-type="night" id="btnNight">Ночная</button>
+        <button class="type-btn" data-type="off" id="btnOff">Выходной</button>
+        <button class="type-btn" data-type="extra" id="btnExtra">Доп.смена</button>
+      </div>
+
+      <div class="cal-grid" id="calGrid"></div>
+
+      <div class="cal-actions">
+        <button class="btn btn-primary" id="saveTypeBtn">Сохранить</button>
+        <button class="btn btn-secondary" id="clearTypeBtn">Убрать</button>
+      </div>
+    </div>
+
+    <div class="bottom-nav" id="bottomNav" style="display:none;">
+      <button class="nav-item active" data-screen="main">
+        <span class="icon">🏠</span>
+        Главная
+      </button>
+      <button class="nav-item" data-screen="calendar">
+        <span class="icon">📅</span>
+        Календарь
+      </button>
+    </div>
   </div>
-  <div class="card">
-    <h2>В разработке</h2>
-    <p>Здесь скоро появится календарь рабочих смен и удобный подсчёт заработка.</p>
-    <div class="badge">Coming soon</div>
+
+  <div class="modal-overlay" id="dayModal">
+    <div class="modal">
+      <h3 id="dayModalTitle">Редактор дня</h3>
+      <div class="hours-btns">
+        <button data-h="8">+8ч</button>
+        <button data-h="10">+10ч</button>
+        <button data-h="11">+11ч</button>
+        <button data-h="12">+12ч</button>
+      </div>
+      <div class="modal-row">
+        <input type="number" id="customHours" min="0" max="24" step="0.5" placeholder="Свои часы" />
+      </div>
+      <div class="modal-row">
+        <input type="number" id="bonusInput" min="0" step="1" placeholder="Бонусы (PLN)" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeDayModal">Отмена</button>
+        <button class="btn btn-primary" id="saveDayBtn">Сохранить</button>
+      </div>
+    </div>
   </div>
+
+  <div class="modal-overlay" id="monthModal">
+    <div class="modal">
+      <h3>Выбрать месяц</h3>
+      <div class="month-list" id="monthList"></div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button class="btn btn-secondary" id="closeMonthModal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor('#0f0f12');
-      tg.setBackgroundColor('#0f0f12');
+      tg.setHeaderColor('#0a0a0a');
+      tg.setBackgroundColor('#0a0a0a');
+      tg.enableClosingConfirmation();
+    }
+
+    const userId = tg?.initDataUnsafe?.user?.id || 'local_dev';
+    const STORAGE_KEY = `shifts_v1_${userId}`;
+
+    let state = {
+      name: '',
+      rate: 0,
+      deductions: {},
+      days: {},
+      selectedMonth: null,
+    };
+
+    let currentView = { y: new Date().getFullYear(), m: new Date().getMonth() };
+    let selectedType = null;
+    let selectedDays = new Set();
+    let editingDate = null;
+    let selectedHoursBtn = null;
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+      if (!state.selectedMonth) {
+        const now = new Date();
+        state.selectedMonth = { y: now.getFullYear(), m: now.getMonth() };
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function dateKey(y, m, d) { return `${y}-${pad(m+1)}-${pad(d)}`; }
+    function monthKey(y, m) { return `${y}-${pad(m+1)}`; }
+
+    const MONTH_NAMES = [
+      'Январь','Февраль','Март','Апрель','Май','Июнь',
+      'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
+    ];
+
+    function formatMoney(n) {
+      return (Math.round(n * 100) / 100).toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function calcMonth() {
+      const { y, m } = state.selectedMonth;
+      const prefix = monthKey(y, m);
+      let hours = 0;
+      let bonus = 0;
+      let shifts = 0;
+      let extra = 0;
+
+      Object.entries(state.days).forEach(([key, day]) => {
+        if (!key.startsWith(prefix)) return;
+        if (day.hours) hours += Number(day.hours) || 0;
+        if (day.bonus) bonus += Number(day.bonus) || 0;
+        if (day.type === 'day' || day.type === 'night') shifts += 1;
+        if (day.type === 'extra') extra += 1;
+      });
+
+      const earned = hours * (Number(state.rate) || 0) + bonus;
+      const deduct = Number(state.deductions[prefix] || 0);
+      const total = earned - deduct;
+
+      return { hours, bonus, shifts, extra, earned, deduct, total };
+    }
+
+    function updateMainUI() {
+      const c = calcMonth();
+      const { y, m } = state.selectedMonth;
+
+      document.getElementById('mainGreeting').textContent = state.name ? `Привет, ${state.name}` : 'Главная';
+      document.getElementById('currentMonthLabel').textContent = `${MONTH_NAMES[m]} ${y}`;
+      document.getElementById('earnedValue').textContent = `${formatMoney(c.earned)} PLN`;
+      document.getElementById('rateValue').textContent = formatMoney(state.rate);
+      document.getElementById('deductValue').textContent = formatMoney(c.deduct);
+      document.getElementById('hoursValue').textContent = `${formatMoney(c.hours)} ч`;
+      document.getElementById('shiftsCount').textContent = c.shifts;
+      document.getElementById('extraCount').textContent = c.extra;
+
+      const totalEl = document.getElementById('totalValue');
+      totalEl.textContent = `${formatMoney(c.total)} PLN`;
+      totalEl.className = 'value ' + (c.total >= 0 ? 'green' : 'red');
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+
+      const nav = document.getElementById('bottomNav');
+      if (id === 'screen-main' || id === 'screen-calendar') {
+        nav.style.display = 'flex';
+        document.querySelectorAll('.nav-item').forEach(n => {
+          n.classList.toggle('active', n.dataset.screen === (id === 'screen-main' ? 'main' : 'calendar'));
+        });
+      } else {
+        nav.style.display = 'none';
+      }
+    }
+
+    function renderCalendar() {
+      const { y, m } = currentView;
+      document.getElementById('calMonthTitle').textContent = `${MONTH_NAMES[m]} ${y}`;
+
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = '';
+
+      const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+      weekdays.forEach(w => {
+        const el = document.createElement('div');
+        el.className = 'cal-weekday';
+        el.textContent = w;
+        grid.appendChild(el);
+      });
+
+      const first = new Date(y, m, 1);
+      let startDay = first.getDay() - 1;
+      if (startDay < 0) startDay = 6;
+
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const today = new Date();
+
+      for (let i = 0; i < startDay; i++) {
+        const el = document.createElement('div');
+        el.className = 'cal-day empty';
+        grid.appendChild(el);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = dateKey(y, m, d);
+        const dayData = state.days[key] || {};
+        const el = document.createElement('div');
+        el.className = 'cal-day';
+        el.textContent = d;
+        el.dataset.date = key;
+
+        if (dayData.type) el.classList.add(`type-${dayData.type}`);
+        if (dayData.hours > 0) el.classList.add('has-hours');
+        if (selectedDays.has(key)) el.classList.add('selected');
+        if (today.getFullYear() === y && today.getMonth() === m && today.getDate() === d) {
+          el.classList.add('today');
+        }
+
+        el.addEventListener('click', () => onDayClick(key, el));
+        grid.appendChild(el);
+      }
+    }
+
+    function onDayClick(key, el) {
+      if (selectedType) {
+        if (selectedDays.has(key)) {
+          selectedDays.delete(key);
+          el.classList.remove('selected');
+        } else {
+          selectedDays.add(key);
+          el.classList.add('selected');
+        }
+        return;
+      }
+
+      editingDate = key;
+      const data = state.days[key] || { hours: 0, bonus: 0 };
+      document.getElementById('dayModalTitle').textContent = key;
+      document.getElementById('customHours').value = data.hours || '';
+      document.getElementById('bonusInput').value = data.bonus || '';
+      selectedHoursBtn = null;
+      document.querySelectorAll('.hours-btns button').forEach(b => b.classList.remove('active'));
+      document.getElementById('dayModal').classList.add('show');
+    }
+
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.type;
+        if (selectedType === type) {
+          selectedType = null;
+          btn.classList.remove(`active-${type}`);
+          selectedDays.clear();
+          renderCalendar();
+        } else {
+          document.querySelectorAll('.type-btn').forEach(b => {
+            b.classList.remove('active-day','active-night','active-off','active-extra');
+          });
+          selectedType = type;
+          btn.classList.add(`active-${type}`);
+          selectedDays.clear();
+          renderCalendar();
+        }
+      });
+    });
+
+    document.getElementById('saveTypeBtn').addEventListener('click', () => {
+      if (!selectedType || selectedDays.size === 0) {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        return;
+      }
+      selectedDays.forEach(key => {
+        if (!state.days[key]) state.days[key] = { type: null, hours: 0, bonus: 0 };
+        state.days[key].type = selectedType;
+      });
+      save();
+      selectedDays.clear();
+      selectedType = null;
+      document.querySelectorAll('.type-btn').forEach(b => {
+        b.classList.remove('active-day','active-night','active-off','active-extra');
+      });
+      renderCalendar();
+      updateMainUI();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('clearTypeBtn').addEventListener('click', () => {
+      if (selectedDays.size === 0) {
+        selectedType = 'clear';
+        document.querySelectorAll('.type-btn').forEach(b => {
+          b.classList.remove('active-day','active-night','active-off','active-extra');
+        });
+        if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        return;
+      }
+      if (selectedType === 'clear' || !selectedType) {
+        selectedDays.forEach(key => {
+          if (state.days[key]) {
+            state.days[key].type = null;
+          }
+        });
+        save();
+        selectedDays.clear();
+        selectedType = null;
+        renderCalendar();
+        updateMainUI();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      }
+    });
+
+    document.querySelectorAll('.hours-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.hours-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedHoursBtn = Number(btn.dataset.h);
+        document.getElementById('customHours').value = selectedHoursBtn;
+      });
+    });
+
+    document.getElementById('closeDayModal').addEventListener('click', () => {
+      document.getElementById('dayModal').classList.remove('show');
+      editingDate = null;
+    });
+
+    document.getElementById('saveDayBtn').addEventListener('click', () => {
+      if (!editingDate) return;
+      const hours = Number(document.getElementById('customHours').value) || 0;
+      const bonus = Number(document.getElementById('bonusInput').value) || 0;
+      if (!state.days[editingDate]) {
+        state.days[editingDate] = { type: null, hours: 0, bonus: 0 };
+      }
+      state.days[editingDate].hours = hours;
+      state.days[editingDate].bonus = bonus;
+      save();
+      document.getElementById('dayModal').classList.remove('show');
+      editingDate = null;
+      renderCalendar();
+      updateMainUI();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+      currentView.m--;
+      if (currentView.m < 0) { currentView.m = 11; currentView.y--; }
+      selectedDays.clear();
+      renderCalendar();
+    });
+    document.getElementById('nextMonth').addEventListener('click', () => {
+      currentView.m++;
+      if (currentView.m > 11) { currentView.m = 0; currentView.y++; }
+      selectedDays.clear();
+      renderCalendar();
+    });
+
+    document.getElementById('saveRateBtn').addEventListener('click', () => {
+      const val = Number(document.getElementById('rateInput').value);
+      if (isNaN(val) || val < 0) return;
+      state.rate = val;
+      document.getElementById('rateInput').value = '';
+      save();
+      updateMainUI();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('saveDeductBtn').addEventListener('click', () => {
+      const val = Number(document.getElementById('deductInput').value);
+      if (isNaN(val) || val < 0) return;
+      const key = monthKey(state.selectedMonth.y, state.selectedMonth.m);
+      state.deductions[key] = val;
+      document.getElementById('deductInput').value = '';
+      save();
+      updateMainUI();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('pickMonthBtn').addEventListener('click', () => {
+      const list = document.getElementById('monthList');
+      list.innerHTML = '';
+      const now = new Date();
+      for (let i = -3; i < 18; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const y = d.getFullYear();
+        const m = d.getMonth();
+        const item = document.createElement('div');
+        item.className = 'month-item';
+        if (state.selectedMonth.y === y && state.selectedMonth.m === m) item.classList.add('active');
+        item.textContent = `${MONTH_NAMES[m]} ${y}`;
+        item.addEventListener('click', () => {
+          state.selectedMonth = { y, m };
+          currentView = { y, m };
+          save();
+          updateMainUI();
+          renderCalendar();
+          document.getElementById('monthModal').classList.remove('show');
+        });
+        list.appendChild(item);
+      }
+      document.getElementById('monthModal').classList.add('show');
+    });
+    document.getElementById('closeMonthModal').addEventListener('click', () => {
+      document.getElementById('monthModal').classList.remove('show');
+    });
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const screen = item.dataset.screen;
+        if (screen === 'main') {
+          showScreen('screen-main');
+          updateMainUI();
+        } else {
+          currentView = { ...state.selectedMonth };
+          showScreen('screen-calendar');
+          renderCalendar();
+        }
+      });
+    });
+
+    document.getElementById('saveNameBtn').addEventListener('click', () => {
+      const name = document.getElementById('nameInput').value.trim();
+      if (!name) return;
+      state.name = name;
+      save();
+      document.getElementById('helloName').textContent = name;
+      showScreen('screen-hello');
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      showScreen('screen-main');
+      updateMainUI();
+    });
+
+    load();
+    if (!state.name) {
+      showScreen('screen-welcome');
+    } else {
+      document.getElementById('helloName').textContent = state.name;
+      showScreen('screen-hello');
     }
   </script>
 </body>
