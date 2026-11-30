@@ -1631,7 +1631,12 @@
       state.leaderboardProfile = { enabled, nickname: nickname.slice(0,24), showGoal };
       save();
       renderLeaderboardProfile();
-      loadLeaderboard(true);
+      if (syncEnabled && serverReady) {
+        clearTimeout(pushTimer);
+        pushToServer().then(() => loadLeaderboard(true));
+      } else {
+        loadLeaderboard(true);
+      }
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     });
 
