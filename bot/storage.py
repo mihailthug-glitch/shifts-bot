@@ -78,19 +78,6 @@ class PostgresStorage:
         return [int(row["chat_id"]) for row in rows]
 
 
-    async def get_all_user_data(self) -> list[dict]:
-        async with self.pool.acquire() as conn:
-            rows = await conn.fetch("SELECT data FROM user_data")
-        result = []
-        for row in rows:
-            try:
-                value = json.loads(row["data"])
-                if isinstance(value, dict):
-                    result.append(value)
-            except (TypeError, ValueError):
-                logger.warning("Пропущена повреждённая запись user_data")
-        return result
-
     async def close(self) -> None:
         if self.pool:
             await self.pool.close()
@@ -164,22 +151,6 @@ class SqliteStorage:
 
         return await asyncio.to_thread(_get)
 
-
-    async def get_all_user_data(self) -> list[dict]:
-        def _get() -> list[dict]:
-            with self._connect() as conn:
-                rows = conn.execute("SELECT data FROM user_data").fetchall()
-            result = []
-            for row in rows:
-                try:
-                    value = json.loads(row[0])
-                    if isinstance(value, dict):
-                        result.append(value)
-                except (TypeError, ValueError):
-                    logger.warning("Пропущена повреждённая запись user_data")
-            return result
-
-        return await asyncio.to_thread(_get)
 
     async def close(self) -> None:
         pass
