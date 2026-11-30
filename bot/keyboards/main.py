@@ -1,15 +1,16 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
-from bot.config import WEBAPP_URL
+from bot.config import webapp_url
 
 
 def main_keyboard() -> InlineKeyboardMarkup:
     buttons = []
+    url = webapp_url()
 
-    if WEBAPP_URL:
+    if url:
         buttons.append([
             InlineKeyboardButton(
                 text="📅 Открыть приложение",
-                web_app=WebAppInfo(url=WEBAPP_URL)
+                web_app=WebAppInfo(url=url)
             )
         ])
     else:

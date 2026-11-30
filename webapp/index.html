@@ -666,9 +666,98 @@
       }
     }
 
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // ---------- Server sync ----------
+    // Адрес API приходит от бота в ?api=... и запоминается.
+    const API_KEY = 'shifts_api_url';
+    const DIRTY_KEY = STORAGE_KEY + '_dirty';
+    const API_BASE = (() => {
+      try {
+        const fromUrl = new URLSearchParams(location.search).get('api');
+        if (fromUrl) { localStorage.setItem(API_KEY, fromUrl); return fromUrl.replace(/\/+$/, ''); }
+        const saved = localStorage.getItem(API_KEY);
+        return saved ? saved.replace(/\/+$/, '') : '';
+      } catch (e) { return ''; }
+    })();
+    const INIT_DATA = tg?.initData || '';
+    const syncEnabled = !!(API_BASE && INIT_DATA);
+    let serverReady = false;
+    let pushTimer = null;
+
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+    async function apiFetch(method, body, timeoutMs = 6000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(API_BASE + '/api/data', {
+          method,
+          headers: { 'Authorization': 'tma ' + INIT_DATA, 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally {
+        clearTimeout(t);
+      }
     }
+
+    async function pushToServer() {
+      if (!syncEnabled || !serverReady) return;
+      try {
+        await apiFetch('PUT', { data: state });
+        lsDel(DIRTY_KEY);
+      } catch (e) {
+        // останется пометка dirty — отправим при следующем сохранении или запуске
+      }
+    }
+
+    function schedulePush() {
+      if (!syncEnabled) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(pushToServer, 500);
+    }
+
+    // Возвращает true, если связь с сервером есть.
+    async function syncOnStart() {
+      if (!syncEnabled) return false;
+      try {
+        const res = await apiFetch('GET', null, 4000);
+        const server = res.data;
+        const hasLocal = !!(state.name || Object.keys(state.days || {}).length || state.rate);
+        const dirty = lsGet(DIRTY_KEY) === '1';
+        serverReady = true;
+        if (server && !dirty) {
+          state = { ...state, ...server };
+          if (!state.selectedMonth) {
+            const now = new Date();
+            state.selectedMonth = { y: now.getFullYear(), m: now.getMonth() };
+          }
+          lsSet(STORAGE_KEY, JSON.stringify(state));
+        } else if (hasLocal) {
+          // на сервере пусто (первый запуск с базой) или локальные правки новее — отправляем свои данные
+          await apiFetch('PUT', { data: state });
+          lsDel(DIRTY_KEY);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function save() {
+      lsSet(STORAGE_KEY, JSON.stringify(state));
+      if (syncEnabled) {
+        lsSet(DIRTY_KEY, '1');
+        schedulePush();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && lsGet(DIRTY_KEY) === '1') pushToServer();
+    });
 
     function pad(n) { return String(n).padStart(2, '0'); }
     function dateKey(y, m, d) { return `${y}-${pad(m+1)}-${pad(d)}`; }
@@ -1003,13 +1092,17 @@
       updateMainUI();
     });
 
-    load();
-    if (!state.name) {
-      showScreen('screen-welcome');
-    } else {
-      document.getElementById('helloName').textContent = state.name;
-      showScreen('screen-hello');
+    async function init() {
+      load();
+      await syncOnStart();
+      if (!state.name) {
+        showScreen('screen-welcome');
+      } else {
+        document.getElementById('helloName').textContent = state.name;
+        showScreen('screen-hello');
+      }
     }
+    init();
   </script>
 </body>
 </html>

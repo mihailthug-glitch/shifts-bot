@@ -29,3 +29,15 @@ python -m bot.main
 ## Mini App (GitHub Pages)
 
 Settings → Pages → Source: **GitHub Actions**. После пуша в `main` папка `webapp/` публикуется на `https://<ник>.github.io/shifts-bot/` — этот адрес и есть `WEBAPP_URL`. Бот при старте сам ставит кнопку меню.
+
+## Хранение данных (Postgres)
+
+Данные пользователей лежат на сервере (таблица `user_data`, одна JSON-запись на Telegram id), а не в телефоне.
+Бот поднимает рядом с собой API (`GET/PUT /api/data`), доступ по подписи Telegram `initData`.
+
+На Railway:
+1. В проекте: **New → Database → Add PostgreSQL**.
+2. В сервисе бота → **Variables** → **New Variable** → `DATABASE_URL` = ссылка на `DATABASE_URL` из Postgres (Variable Reference).
+3. В сервисе бота → **Settings → Networking → Generate Domain** (появится `RAILWAY_PUBLIC_DOMAIN`, бот сам передаст адрес API в Mini App).
+
+Без `DATABASE_URL` бот использует локальный SQLite (`data.db`) — годится для разработки, на Railway такие данные пропадут при деплое.
