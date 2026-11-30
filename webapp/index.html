@@ -163,6 +163,44 @@
       color: var(--accent);
     }
 
+    .insight-card {
+      background: linear-gradient(135deg, rgba(55, 20, 38, 0.94), rgba(20, 17, 22, 0.96));
+      border: 1px solid rgba(232, 62, 140, 0.28);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .insight-card.moon-card {
+      background: linear-gradient(135deg, rgba(43, 35, 57, 0.96), rgba(17, 17, 24, 0.96));
+      border-color: rgba(195, 176, 235, 0.25);
+    }
+    .insight-kicker {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .insight-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .insight-copy {
+      color: #d7cbbd;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .insight-note {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 7px;
+    }
+
     .header-main {
       text-align: center;
       margin-bottom: 18px;
@@ -519,6 +557,18 @@
         <div class="month-label" id="currentMonthLabel">—</div>
       </div>
 
+      <div class="insight-card" id="dailyAdviceCard">
+        <div class="insight-kicker">✨ Подсказка дня</div>
+        <div class="insight-title" id="dailyAdviceTitle">Твой маленький шаг</div>
+        <div class="insight-copy" id="dailyAdviceText">Планируй смены и отдых так, чтобы хватало сил на свои цели.</div>
+      </div>
+      <div class="insight-card moon-card" id="moonHoroscopeCard">
+        <div class="insight-kicker">🌙 Лунный гороскоп</div>
+        <div class="insight-title" id="moonPhaseTitle">Лунный ритм</div>
+        <div class="insight-copy" id="moonHoroscopeText">Небольшой прогноз для настроения и планов.</div>
+        <span class="insight-note">Развлекательный прогноз, не научный совет.</span>
+      </div>
+
       <div class="stats-grid">
         <div class="stat-card">
           <div class="label">Заработано</div>
@@ -578,6 +628,11 @@
           <button id="prevMonth">‹</button>
           <button id="nextMonth">›</button>
         </div>
+      </div>
+
+      <div class="insight-card" id="calendarMotivationCard">
+        <div class="insight-kicker">🔥 Напоминание для тебя</div>
+        <div class="insight-copy" id="calendarMotivationText">Каждая отмеченная смена приближает тебя к твоей цели.</div>
       </div>
 
       <div class="type-btns">
@@ -885,7 +940,62 @@
       return { hours, bonus, shifts, extra, earned, deduct, total };
     }
 
+    const DAILY_ADVICE = [
+      ["Деньги любят план", "Отложи небольшую сумму сразу после зарплаты. Даже маленькая регулярная сумма постепенно превращается в запас."],
+      ["Сохраняй силы", "После тяжёлой смены восстановление тоже часть плана. Сон и отдых помогают держать стабильный темп."],
+      ["Проверь календарь", "Посмотри на ближайшие смены заранее и оставь время на еду, дорогу и отдых."],
+      ["Цель ближе, чем кажется", "Разбей большую финансовую цель на недельные шаги. Так прогресс проще заметить."],
+      ["Не теряй часы", "Записывай смену сразу после работы, пока помнишь точное количество часов и бонусы."],
+      ["Береги свой бюджет", "Перед покупкой дай себе паузу и проверь, вписывается ли она в план на месяц."],
+      ["Баланс важен", "Не заполняй работой каждую свободную минуту. В расписании должно оставаться место для жизни."]
+    ];
+
+    const CALENDAR_QUOTES = [
+      "Каждая отмеченная смена приближает тебя к цели. Не обесценивай свой прогресс.",
+      "Большие результаты складываются из небольших действий, повторённых много раз.",
+      "Работай ради своей цели, но не забывай восстанавливать силы.",
+      "Твой календарь — это не просто смены, а карта твоего движения вперёд.",
+      "Даже медленный прогресс всё равно прогресс. Продолжай в своём ритме.",
+      "Пусть каждая смена работает на твой план, а не превращается в гонку без финиша.",
+      "Отмечай не только отработанные часы, но и то, как далеко ты уже продвинулся."
+    ];
+
+    const MOON_PHASES = [
+      { name: "Новолуние", icon: "🌑", text: "Время символически начать с чистого листа. Выбери одну небольшую цель и сделай первый шаг без спешки." },
+      { name: "Растущий серп", icon: "🌒", text: "Период роста и накопления. Хороший повод постепенно укреплять привычку откладывать деньги и планировать смены." },
+      { name: "Первая четверть", icon: "🌓", text: "Подходящий символический момент проверить планы и решить, что мешает двигаться дальше. Один конкретный шаг лучше десяти обещаний." },
+      { name: "Растущая Луна", icon: "🌔", text: "Настрой на развитие: учись новому, замечай возможности и не забывай распределять нагрузку." },
+      { name: "Полнолуние", icon: "🌕", text: "Время подвести промежуточные итоги. Похвали себя за сделанное и не принимай финансовые решения на эмоциях." },
+      { name: "Убывающая Луна", icon: "🌖", text: "Символический период наведения порядка. Проверь расходы, закрой мелкие задачи и оставь время на восстановление." },
+      { name: "Последняя четверть", icon: "🌗", text: "Хороший повод избавиться от лишнего: ненужных трат, перегруженного расписания и задач без пользы." },
+      { name: "Убывающий серп", icon: "🌘", text: "Замедлись и восстановись. Иногда лучший шаг к цели — вовремя отдохнуть и подготовиться к новому циклу." }
+    ];
+
+    function updateDailyContent() {
+      const now = new Date();
+      const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+      const advice = DAILY_ADVICE[((dayNumber % DAILY_ADVICE.length) + DAILY_ADVICE.length) % DAILY_ADVICE.length];
+      document.getElementById('dailyAdviceTitle').textContent = advice[0];
+      document.getElementById('dailyAdviceText').textContent = advice[1];
+
+      const referenceNewMoon = Date.UTC(2000, 0, 6, 18, 14);
+      const synodicMonth = 29.530588853;
+      const age = (((Date.now() - referenceNewMoon) / 86400000) % synodicMonth + synodicMonth) % synodicMonth;
+      const phaseIndex = Math.floor((age / synodicMonth) * 8 + 0.5) % 8;
+      const phase = MOON_PHASES[phaseIndex];
+      document.getElementById('moonPhaseTitle').textContent = phase.icon + " " + phase.name;
+      document.getElementById('moonHoroscopeText').textContent = phase.text;
+    }
+
+    function updateCalendarMotivation() {
+      const now = new Date();
+      const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+      const quoteIndex = Math.floor(dayNumber / 3) % CALENDAR_QUOTES.length;
+      document.getElementById('calendarMotivationText').textContent = CALENDAR_QUOTES[quoteIndex];
+    }
+
     function updateMainUI() {
+      updateDailyContent();
       const c = calcMonth();
       const { y, m } = state.selectedMonth;
 
@@ -935,6 +1045,7 @@
     }
 
     function renderCalendar() {
+      updateCalendarMotivation();
       const { y, m } = currentView;
       document.getElementById('calMonthTitle').textContent = `${MONTH_NAMES[m]} ${y}`;
 
