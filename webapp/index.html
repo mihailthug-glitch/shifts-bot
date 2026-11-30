@@ -250,6 +250,10 @@
       font-size: 18px;
     }
 
+    .conv { margin-top: 6px; font-size: 14px; color: var(--text); line-height: 1.5; }
+    .conv .rate-note { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .conv a { color: var(--muted); }
+
     .month-btn-wrap {
       margin-top: 12px;
     }
@@ -533,6 +537,7 @@
         <div class="stat-card">
           <div class="label">Итого</div>
           <div class="value" id="totalValue">0 PLN</div>
+          <div class="conv" id="totalConv"></div>
         </div>
 
         <div class="mini-stats">
@@ -687,7 +692,7 @@
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
     function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-    async function apiFetch(method, body, timeoutMs = 6000) {
+    async function apiFetch(method, body, timeoutMs = 6000, keepalive = false) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
@@ -696,6 +701,7 @@
           headers: { 'Authorization': 'tma ' + INIT_DATA, 'Content-Type': 'application/json' },
           body: body ? JSON.stringify(body) : undefined,
           signal: ctrl.signal,
+          keepalive,
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return await res.json();
@@ -704,13 +710,28 @@
       }
     }
 
+    let saveSeq = 0;
+    let pushing = false;
+    let pushAgain = false;
+
     async function pushToServer() {
       if (!syncEnabled || !serverReady) return;
+      if (pushing) { pushAgain = true; return; }
+      pushing = true;
       try {
-        await apiFetch('PUT', { data: state });
-        lsDel(DIRTY_KEY);
+        do {
+          pushAgain = false;
+          const mySeq = saveSeq;
+          const body = { data: state };
+          const keep = JSON.stringify(body).length < 60000;
+          await apiFetch('PUT', body, 6000, keep);
+          // пометку «не отправлено» снимаем, только если за время отправки ничего не менялось
+          if (mySeq === saveSeq) lsDel(DIRTY_KEY);
+        } while (pushAgain);
       } catch (e) {
         // останется пометка dirty — отправим при следующем сохранении или запуске
+      } finally {
+        pushing = false;
       }
     }
 
@@ -748,6 +769,7 @@
     }
 
     function save() {
+      saveSeq++;
       lsSet(STORAGE_KEY, JSON.stringify(state));
       if (syncEnabled) {
         lsSet(DIRTY_KEY, '1');
@@ -755,9 +777,59 @@
       }
     }
 
+    function flushIfDirty() {
+      if (lsGet(DIRTY_KEY) === '1') { clearTimeout(pushTimer); pushToServer(); }
+    }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && lsGet(DIRTY_KEY) === '1') pushToServer();
+      if (document.visibilityState === 'hidden') flushIfDirty();
     });
+    window.addEventListener('pagehide', flushIfDirty);
+
+    // ---------- Currency rates (PLN -> EUR, MDL) ----------
+    const RATES_KEY = 'shifts_rates_v1';
+    const RATES_TTL = 3 * 3600 * 1000;
+    let rates = null; // { t, date, eur, mdl }
+
+    function loadCachedRates() {
+      try { rates = JSON.parse(lsGet(RATES_KEY) || 'null'); } catch (e) { rates = null; }
+    }
+
+    async function fetchJson(url, timeoutMs = 5000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally { clearTimeout(t); }
+    }
+
+    async function refreshRates(force = false) {
+      if (!force && rates && Date.now() - rates.t < RATES_TTL) return;
+      let fresh = null;
+      try {
+        const d = await fetchJson('https://open.er-api.com/v6/latest/PLN');
+        if (d.result === 'success' && d.rates && d.rates.EUR && d.rates.MDL) {
+          fresh = { eur: d.rates.EUR, mdl: d.rates.MDL, date: (d.time_last_update_utc || '').slice(5, 16) };
+        }
+      } catch (e) {}
+      if (!fresh) {
+        for (const url of [
+          'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/pln.json',
+          'https://latest.currency-api.pages.dev/v1/currencies/pln.json',
+        ]) {
+          try {
+            const d = await fetchJson(url);
+            if (d.pln && d.pln.eur && d.pln.mdl) { fresh = { eur: d.pln.eur, mdl: d.pln.mdl, date: d.date || '' }; break; }
+          } catch (e) {}
+        }
+      }
+      if (fresh) {
+        rates = { ...fresh, t: Date.now() };
+        lsSet(RATES_KEY, JSON.stringify(rates));
+        updateMainUI();
+      }
+    }
 
     function pad(n) { return String(n).padStart(2, '0'); }
     function dateKey(y, m, d) { return `${y}-${pad(m+1)}-${pad(d)}`; }
@@ -811,6 +883,20 @@
       const totalEl = document.getElementById('totalValue');
       totalEl.textContent = `${formatMoney(c.total)} PLN`;
       totalEl.className = 'value ' + (c.total >= 0 ? 'green' : 'red');
+
+      const convEl = document.getElementById('totalConv');
+      if (rates && rates.eur && rates.mdl) {
+        convEl.innerHTML = '';
+        const line = document.createElement('div');
+        line.textContent = `≈ ${formatMoney(c.total * rates.eur)} EUR · ${formatMoney(c.total * rates.mdl)} MDL`;
+        const note = document.createElement('span');
+        note.className = 'rate-note';
+        note.textContent = `1 PLN = ${rates.eur.toFixed(4)} EUR = ${rates.mdl.toFixed(3)} MDL` + (rates.date ? ` · курс от ${rates.date}` : '');
+        convEl.appendChild(line);
+        convEl.appendChild(note);
+      } else {
+        convEl.textContent = '';
+      }
     }
 
     function showScreen(id) {
@@ -1015,8 +1101,9 @@
     });
 
     document.getElementById('saveRateBtn').addEventListener('click', () => {
-      const val = Number(document.getElementById('rateInput').value);
-      if (isNaN(val) || val < 0) return;
+      const raw = document.getElementById('rateInput').value.trim();
+      const val = Number(raw);
+      if (raw === '' || isNaN(val) || val < 0) return;
       state.rate = val;
       document.getElementById('rateInput').value = '';
       save();
@@ -1025,8 +1112,9 @@
     });
 
     document.getElementById('saveDeductBtn').addEventListener('click', () => {
-      const val = Number(document.getElementById('deductInput').value);
-      if (isNaN(val) || val < 0) return;
+      const raw = document.getElementById('deductInput').value.trim();
+      const val = Number(raw);
+      if (raw === '' || isNaN(val) || val < 0) return;
       const key = monthKey(state.selectedMonth.y, state.selectedMonth.m);
       state.deductions[key] = val;
       document.getElementById('deductInput').value = '';
@@ -1069,6 +1157,7 @@
         if (screen === 'main') {
           showScreen('screen-main');
           updateMainUI();
+          refreshRates();
         } else {
           currentView = { ...state.selectedMonth };
           showScreen('screen-calendar');
@@ -1094,6 +1183,8 @@
 
     async function init() {
       load();
+      loadCachedRates();
+      refreshRates();
       await syncOnStart();
       if (!state.name) {
         showScreen('screen-welcome');
