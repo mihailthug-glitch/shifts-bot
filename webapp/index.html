@@ -338,6 +338,15 @@
     .cal-day.type-night { background: #111; border-color: #555; color: #ccc; }
     .cal-day.type-off { background: var(--red-soft); border-color: var(--red); color: #ff8a9a; }
     .cal-day.type-extra { background: var(--green-soft); border-color: var(--green); color: #8affb0; }
+    .cal-day.has-rate::before {
+      content: '★';
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 9px;
+      color: #ffd166;
+    }
+    .modal-hint { font-size: 12px; color: var(--muted); margin: -6px 0 12px; text-align: center; }
     .cal-day.has-hours::after {
       content: '';
       position: absolute;
@@ -613,6 +622,10 @@
       <div class="modal-row">
         <input type="number" id="bonusInput" min="0" step="1" placeholder="Бонусы (PLN)" />
       </div>
+      <div class="modal-row">
+        <input type="number" id="dayRateInput" min="0" step="0.5" placeholder="Своя ставка (PLN/час)" />
+      </div>
+      <div class="modal-hint" id="dayRateHint"></div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="closeDayModal">Отмена</button>
         <button class="btn btn-primary" id="saveDayBtn">Сохранить</button>
@@ -851,16 +864,21 @@
       let bonus = 0;
       let shifts = 0;
       let extra = 0;
+      let pay = 0; // оплата за часы (с учётом своих ставок по дням)
+      const mainRate = Number(state.rate) || 0;
 
       Object.entries(state.days).forEach(([key, day]) => {
         if (!key.startsWith(prefix)) return;
-        if (day.hours) hours += Number(day.hours) || 0;
+        const h = Number(day.hours) || 0;
+        const r = (day.rate !== undefined && day.rate !== null && day.rate !== '') ? (Number(day.rate) || 0) : mainRate;
+        hours += h;
+        pay += h * r;
         if (day.bonus) bonus += Number(day.bonus) || 0;
         if (day.type === 'day' || day.type === 'night') shifts += 1;
         if (day.type === 'extra') extra += 1;
       });
 
-      const earned = hours * (Number(state.rate) || 0) + bonus;
+      const earned = pay + bonus;
       const deduct = Number(state.deductions[prefix] || 0);
       const total = earned - deduct;
 
@@ -954,6 +972,7 @@
 
         if (dayData.type) el.classList.add(`type-${dayData.type}`);
         if (dayData.hours > 0) el.classList.add('has-hours');
+        if (dayData.rate !== undefined && dayData.rate !== null && dayData.rate !== '') el.classList.add('has-rate');
         if (selectedDays.has(key)) el.classList.add('selected');
         if (today.getFullYear() === y && today.getMonth() === m && today.getDate() === d) {
           el.classList.add('today');
@@ -981,6 +1000,10 @@
       document.getElementById('dayModalTitle').textContent = key;
       document.getElementById('customHours').value = data.hours || '';
       document.getElementById('bonusInput').value = data.bonus || '';
+      const hasRate = data.rate !== undefined && data.rate !== null && data.rate !== '';
+      document.getElementById('dayRateInput').value = hasRate ? data.rate : '';
+      document.getElementById('dayRateHint').textContent =
+        `Пусто — считается по ставке с главной (${formatMoney(Number(state.rate) || 0)} PLN/час)`;
       selectedHoursBtn = null;
       document.querySelectorAll('.hours-btns button').forEach(b => b.classList.remove('active'));
       document.getElementById('dayModal').classList.add('show');
@@ -1075,6 +1098,13 @@
       }
       state.days[editingDate].hours = hours;
       state.days[editingDate].bonus = bonus;
+      const rateRaw = document.getElementById('dayRateInput').value.trim();
+      const rateVal = Number(rateRaw);
+      if (rateRaw === '' || isNaN(rateVal) || rateVal < 0) {
+        delete state.days[editingDate].rate; // нет своей ставки — ставка с главной
+      } else {
+        state.days[editingDate].rate = rateVal;
+      }
       save();
       document.getElementById('dayModal').classList.remove('show');
       editingDate = null;
