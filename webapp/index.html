@@ -528,6 +528,28 @@
       background: var(--pink-soft);
       color: #ff9ec5;
     }
+
+    .budget-summary { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+    .budget-card { background:var(--card); border:1px solid var(--card-border); border-radius:15px; padding:14px; }
+    .budget-card .label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; }
+    .budget-card .value { font-size:19px; font-weight:800; overflow-wrap:anywhere; }
+    .budget-card.wide { grid-column:1 / -1; }
+    .budget-form { background:var(--card); border:1px solid var(--card-border); border-radius:16px; padding:14px; margin-bottom:12px; }
+    .budget-form h3 { font-size:15px; margin-bottom:12px; }
+    .budget-input { width:100%; background:rgba(255,255,255,.06); border:1px solid var(--card-border); border-radius:10px; padding:12px; color:var(--text); font-size:15px; outline:none; margin-bottom:9px; color-scheme:dark; }
+    .budget-input:focus { border-color:var(--pink); }
+    .budget-form .btn { margin-top:3px; }
+    .budget-history { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .budget-entry { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.05); border:1px solid var(--card-border); border-radius:12px; padding:11px; }
+    .budget-entry-main { flex:1; min-width:0; }
+    .budget-entry-title { font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+    .budget-entry-meta { color:var(--muted); font-size:11px; margin-top:3px; }
+    .budget-entry-amount { font-size:14px; font-weight:800; white-space:nowrap; }
+    .budget-entry-amount.expense { color:#ff7a8a; }
+    .budget-entry-amount.income { color:#7dffa8; }
+    .budget-delete { border:0; background:rgba(255,255,255,.08); color:var(--muted); border-radius:8px; padding:7px 9px; font-size:15px; }
+    .budget-progress { height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:9px; }
+    .budget-progress > span { display:block; height:100%; background:linear-gradient(90deg,var(--pink),#ff9ec5); width:0; }
   </style>
 </head>
 <body>
@@ -650,6 +672,48 @@
       </div>
     </div>
 
+
+    <div id="screen-budget" class="screen">
+      <div class="cal-header">
+        <h2>💸 Бюджет</h2>
+        <div class="cal-nav">
+          <button id="budgetPrevMonth">‹</button>
+          <button id="budgetNextMonth">›</button>
+        </div>
+      </div>
+      <div class="month-label" id="budgetMonthLabel" style="text-align:center;margin:-8px 0 14px;">—</div>
+      <div class="budget-summary">
+        <div class="budget-card"><div class="label">Зарплата по сменам</div><div class="value" id="budgetSalary">0 PLN</div></div>
+        <div class="budget-card"><div class="label">Доп. доходы</div><div class="value" id="budgetIncome">0 PLN</div></div>
+        <div class="budget-card"><div class="label">Расходы</div><div class="value" id="budgetExpenses">0 PLN</div></div>
+        <div class="budget-card"><div class="label">Остаток</div><div class="value" id="budgetBalance">0 PLN</div></div>
+      </div>
+      <div class="budget-form">
+        <h3>🎯 Лимит расходов на месяц</h3>
+        <input class="budget-input" id="budgetLimitInput" type="number" min="0" step="1" placeholder="Например, 2500 PLN" />
+        <button class="btn btn-secondary" id="saveBudgetLimit">Сохранить лимит</button>
+        <div class="budget-progress"><span id="budgetProgressBar"></span></div>
+        <div class="insight-note" id="budgetLimitHint">Задай лимит, чтобы следить за расходами.</div>
+      </div>
+      <div class="budget-form">
+        <h3>➕ Добавить операцию</h3>
+        <select class="budget-input" id="budgetType">
+          <option value="expense">Расход</option>
+          <option value="income">Доход</option>
+        </select>
+        <input class="budget-input" id="budgetAmount" type="number" min="0.01" step="0.01" placeholder="Сумма, PLN" />
+        <select class="budget-input" id="budgetCategory">
+          <option>Еда и продукты</option><option>Жильё</option><option>Транспорт</option><option>Связь и интернет</option><option>Здоровье</option><option>Покупки</option><option>Развлечения</option><option>Долги и кредиты</option><option>Переводы</option><option>Другое</option>
+        </select>
+        <input class="budget-input" id="budgetNote" type="text" maxlength="80" placeholder="Комментарий (необязательно)" />
+        <input class="budget-input" id="budgetDate" type="date" />
+        <button class="btn btn-primary" id="addBudgetEntry">Добавить</button>
+      </div>
+      <div class="stat-card">
+        <div class="label">История операций</div>
+        <div class="budget-history" id="budgetHistory"><div class="insight-copy">Пока операций нет.</div></div>
+      </div>
+    </div>
     <div class="bottom-nav" id="bottomNav" style="display:none;">
       <button class="nav-item active" data-screen="main">
         <span class="icon">🏠</span>
@@ -658,6 +722,10 @@
       <button class="nav-item" data-screen="calendar">
         <span class="icon">📅</span>
         Календарь
+      </button>
+      <button class="nav-item" data-screen="budget">
+        <span class="icon">💸</span>
+        Бюджет
       </button>
     </div>
   </div>
@@ -717,6 +785,8 @@
       deductions: {},
       days: {},
       selectedMonth: null,
+      budgetEntries: [],
+      budgetLimits: {},
     };
 
     let currentView = { y: new Date().getFullYear(), m: new Date().getMonth() };
@@ -994,6 +1064,119 @@
       document.getElementById('calendarMotivationText').textContent = CALENDAR_QUOTES[quoteIndex];
     }
 
+
+    function renderBudget() {
+      if (!Array.isArray(state.budgetEntries)) state.budgetEntries = [];
+      if (!state.budgetLimits || typeof state.budgetLimits !== 'object') state.budgetLimits = {};
+      const { y, m } = state.selectedMonth;
+      const key = monthKey(y, m);
+      const entries = state.budgetEntries.filter(e => e.date && e.date.startsWith(key));
+      const expenses = entries.filter(e => e.type === 'expense').reduce((sum,e) => sum + (Number(e.amount)||0), 0);
+      const extraIncome = entries.filter(e => e.type === 'income').reduce((sum,e) => sum + (Number(e.amount)||0), 0);
+      const salary = calcMonth().total;
+      const balance = salary + extraIncome - expenses;
+      const limit = Number(state.budgetLimits[key]) || 0;
+      document.getElementById('budgetMonthLabel').textContent = MONTH_NAMES[m] + ' ' + y;
+      document.getElementById('budgetSalary').textContent = formatMoney(salary) + ' PLN';
+      document.getElementById('budgetIncome').textContent = formatMoney(extraIncome) + ' PLN';
+      document.getElementById('budgetExpenses').textContent = formatMoney(expenses) + ' PLN';
+      const balanceEl = document.getElementById('budgetBalance');
+      balanceEl.textContent = formatMoney(balance) + ' PLN';
+      balanceEl.style.color = balance >= 0 ? '#7dffa8' : '#ff7a8a';
+      document.getElementById('budgetLimitInput').value = limit || '';
+      const progress = limit > 0 ? Math.min(100, expenses / limit * 100) : 0;
+      document.getElementById('budgetProgressBar').style.width = progress + '%';
+      document.getElementById('budgetLimitHint').textContent = limit > 0
+        ? 'Потрачено ' + formatMoney(expenses) + ' из ' + formatMoney(limit) + ' PLN (' + Math.round(expenses / limit * 100) + '%)' + (expenses > limit ? ' · Лимит превышен!' : '')
+        : 'Задай лимит, чтобы следить за расходами.';
+      const history = document.getElementById('budgetHistory');
+      history.innerHTML = '';
+      entries.sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.id || 0) - (a.id || 0));
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'insight-copy';
+        empty.textContent = 'За этот месяц операций пока нет.';
+        history.appendChild(empty);
+      } else {
+        entries.forEach(entry => {
+          const row = document.createElement('div');
+          row.className = 'budget-entry';
+          const main = document.createElement('div');
+          main.className = 'budget-entry-main';
+          const title = document.createElement('div');
+          title.className = 'budget-entry-title';
+          title.textContent = entry.note || entry.category || 'Операция';
+          const meta = document.createElement('div');
+          meta.className = 'budget-entry-meta';
+          meta.textContent = (entry.type === 'income' ? 'Доход' : 'Расход') + ' · ' + (entry.category || 'Другое') + ' · ' + entry.date;
+          main.append(title, meta);
+          const amount = document.createElement('div');
+          amount.className = 'budget-entry-amount ' + entry.type;
+          amount.textContent = (entry.type === 'income' ? '+' : '−') + formatMoney(Number(entry.amount)||0) + ' PLN';
+          const del = document.createElement('button');
+          del.className = 'budget-delete';
+          del.type = 'button';
+          del.textContent = '✕';
+          del.setAttribute('aria-label','Удалить операцию');
+          del.addEventListener('click', () => {
+            state.budgetEntries = state.budgetEntries.filter(e => e.id !== entry.id);
+            save();
+            renderBudget();
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          });
+          row.append(main, amount, del);
+          history.appendChild(row);
+        });
+      }
+    }
+
+    function shiftBudgetMonth(delta) {
+      currentView = { ...state.selectedMonth };
+      currentView.m += delta;
+      if (currentView.m < 0) { currentView.m = 11; currentView.y--; }
+      if (currentView.m > 11) { currentView.m = 0; currentView.y++; }
+      state.selectedMonth = { ...currentView };
+      save();
+      renderBudget();
+    }
+
+    document.getElementById('saveBudgetLimit').addEventListener('click', () => {
+      const raw = document.getElementById('budgetLimitInput').value.trim();
+      const value = Number(raw);
+      if (raw === '' || !Number.isFinite(value) || value < 0) return;
+      const key = monthKey(state.selectedMonth.y, state.selectedMonth.m);
+      state.budgetLimits[key] = value;
+      save();
+      renderBudget();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('addBudgetEntry').addEventListener('click', () => {
+      const amount = Number(document.getElementById('budgetAmount').value);
+      const date = document.getElementById('budgetDate').value;
+      if (!Number.isFinite(amount) || amount <= 0 || !date) {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        return;
+      }
+      state.budgetEntries.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        type: document.getElementById('budgetType').value === 'income' ? 'income' : 'expense',
+        amount: Math.round(amount * 100) / 100,
+        category: document.getElementById('budgetCategory').value,
+        note: document.getElementById('budgetNote').value.trim(),
+        date
+      });
+      document.getElementById('budgetAmount').value = '';
+      document.getElementById('budgetNote').value = '';
+      save();
+      renderBudget();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('budgetPrevMonth').addEventListener('click', () => shiftBudgetMonth(-1));
+    document.getElementById('budgetNextMonth').addEventListener('click', () => shiftBudgetMonth(1));
+    document.getElementById('budgetDate').value = new Date().toISOString().slice(0,10);
+
     function updateMainUI() {
       updateDailyContent();
       const c = calcMonth();
@@ -1034,10 +1217,11 @@
       document.body.classList.toggle('cal-mode', id === 'screen-calendar');
 
       const nav = document.getElementById('bottomNav');
-      if (id === 'screen-main' || id === 'screen-calendar') {
+      if (id === 'screen-main' || id === 'screen-calendar' || id === 'screen-budget') {
         nav.style.display = 'flex';
+        const activeScreen = id === 'screen-main' ? 'main' : (id === 'screen-calendar' ? 'calendar' : 'budget');
         document.querySelectorAll('.nav-item').forEach(n => {
-          n.classList.toggle('active', n.dataset.screen === (id === 'screen-main' ? 'main' : 'calendar'));
+          n.classList.toggle('active', n.dataset.screen === activeScreen);
         });
       } else {
         nav.style.display = 'none';
@@ -1299,10 +1483,13 @@
           showScreen('screen-main');
           updateMainUI();
           refreshRates();
-        } else {
+        } else if (screen === 'calendar') {
           currentView = { ...state.selectedMonth };
           showScreen('screen-calendar');
           renderCalendar();
+        } else if (screen === 'budget') {
+          showScreen('screen-budget');
+          renderBudget();
         }
       });
     });
