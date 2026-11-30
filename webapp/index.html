@@ -550,6 +550,33 @@
     .budget-delete { border:0; background:rgba(255,255,255,.08); color:var(--muted); border-radius:8px; padding:7px 9px; font-size:15px; }
     .budget-progress { height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:9px; }
     .budget-progress > span { display:block; height:100%; background:linear-gradient(90deg,var(--pink),#ff9ec5); width:0; }
+
+    .goal-panel,.top-panel { background:var(--card); border:1px solid var(--card-border); border-radius:16px; padding:14px; margin-bottom:12px; }
+    .goal-panel h3,.top-panel h3 { font-size:15px; margin-bottom:10px; }
+    .goal-progress { height:10px; border-radius:99px; overflow:hidden; background:rgba(255,255,255,.1); margin:10px 0 7px; }
+    .goal-progress span { display:block; height:100%; width:0; background:linear-gradient(90deg,#2ecc71,#9bf6b2); }
+    .goal-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+    .goal-stat { background:rgba(255,255,255,.05); padding:10px; border-radius:10px; }
+    .goal-stat small { display:block; color:var(--muted); font-size:10px; margin-bottom:4px; }
+    .goal-stat strong { font-size:14px; }
+    .check-row { display:flex; align-items:center; gap:9px; color:var(--text); font-size:13px; margin:10px 0; }
+    .check-row input { width:18px; height:18px; accent-color:var(--pink); }
+    .top-filters { display:flex; gap:6px; overflow-x:auto; margin:10px 0 14px; }
+    .top-filter { border:1px solid var(--card-border); background:rgba(255,255,255,.06); color:var(--text); border-radius:10px; padding:9px 11px; white-space:nowrap; font-size:12px; }
+    .top-filter.active { border-color:var(--pink); background:var(--pink-soft); color:#ffb6d5; }
+    .top-player { display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid var(--card-border); }
+    .top-player:last-child { border-bottom:0; }
+    .top-rank { width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center; border-radius:10px; background:rgba(255,255,255,.07); font-weight:800; font-size:13px; }
+    .top-player:nth-child(1) .top-rank { background:rgba(255,205,70,.18); color:#ffd76b; }
+    .top-player-info { min-width:0; flex:1; }
+    .top-player-name { font-size:14px; font-weight:800; overflow-wrap:anywhere; }
+    .top-player-goal { color:var(--muted); font-size:11px; margin-top:5px; line-height:1.4; }
+    .top-player-money { font-size:13px; font-weight:800; white-space:nowrap; }
+    .top-goal-track { height:5px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:5px; }
+    .top-goal-track span { display:block; height:100%; background:#2ecc71; }
+    .top-empty { text-align:center; color:var(--muted); padding:22px 10px; font-size:13px; line-height:1.5; }
+    .top-more { margin-top:12px; }
+    .top-status { color:var(--muted); font-size:11px; margin-top:8px; line-height:1.4; }
   </style>
 </head>
 <body>
@@ -688,6 +715,23 @@
         <div class="budget-card"><div class="label">Расходы</div><div class="value" id="budgetExpenses">0 PLN</div></div>
         <div class="budget-card"><div class="label">Остаток</div><div class="value" id="budgetBalance">0 PLN</div></div>
       </div>
+
+      <div class="goal-panel">
+        <h3>🎯 Моя цель накоплений</h3>
+        <input class="budget-input" id="goalTitle" maxlength="48" placeholder="Например, новый ноутбук" />
+        <input class="budget-input" id="goalTarget" type="number" min="1" step="0.01" placeholder="Сколько нужно накопить" />
+        <select class="budget-input" id="goalCurrency"><option value="PLN">PLN</option><option value="EUR">EUR</option></select>
+        <input class="budget-input" id="goalDeadline" type="date" />
+        <button class="btn btn-secondary" id="saveGoal">Сохранить цель</button>
+        <div class="goal-progress"><span id="goalProgressBar"></span></div>
+        <div class="insight-copy" id="goalProgressText">Создай цель и начни отмечать накопления.</div>
+        <div class="goal-stats">
+          <div class="goal-stat"><small>Осталось</small><strong id="goalRemaining">—</strong></div>
+          <div class="goal-stat"><small>Откладывать в месяц</small><strong id="goalMonthly">—</strong></div>
+        </div>
+        <input class="budget-input" id="goalContribution" type="number" min="0.01" step="0.01" placeholder="Сколько отложил сейчас" />
+        <button class="btn btn-primary" id="addGoalContribution">➕ Добавить к накоплениям</button>
+      </div>
       <div class="budget-form">
         <h3>🎯 Лимит расходов на месяц</h3>
         <input class="budget-input" id="budgetLimitInput" type="number" min="0" step="1" placeholder="Например, 2500 PLN" />
@@ -714,6 +758,31 @@
         <div class="budget-history" id="budgetHistory"><div class="insight-copy">Пока операций нет.</div></div>
       </div>
     </div>
+
+    <div id="screen-top" class="screen">
+      <div class="cal-header"><h2>🏆 Топ игроков</h2></div>
+      <div class="top-panel">
+        <h3>Твой профиль в рейтинге</h3>
+        <input class="budget-input" id="leaderboardNickname" maxlength="24" placeholder="Публичный никнейм" />
+        <label class="check-row"><input type="checkbox" id="leaderboardEnabled" /> Участвовать в рейтинге и показывать мой заработок</label>
+        <label class="check-row"><input type="checkbox" id="leaderboardShowGoal" checked /> Показывать мою цель и её прогресс</label>
+        <button class="btn btn-secondary" id="saveLeaderboardProfile">Сохранить настройки профиля</button>
+        <div class="top-status">Участие выключено по умолчанию. В рейтинге не показываются Telegram ID, имя аккаунта, часы или история операций.</div>
+      </div>
+      <div class="top-filters" id="leaderboardFilters">
+        <button class="top-filter active" data-period="month">Месяц</button>
+        <button class="top-filter" data-period="3m">3 месяца</button>
+        <button class="top-filter" data-period="6m">6 месяцев</button>
+        <button class="top-filter" data-period="12m">12 месяцев</button>
+        <button class="top-filter" data-period="all">Всё время</button>
+      </div>
+      <div class="top-panel">
+        <div class="insight-kicker">🥇 Рейтинг по заработку</div>
+        <div class="top-status" id="leaderboardStatus">Загрузка рейтинга…</div>
+        <div id="leaderboardList"></div>
+        <button class="btn btn-secondary top-more" id="leaderboardMore" style="display:none;">Показать ещё 30</button>
+      </div>
+    </div>
     <div class="bottom-nav" id="bottomNav" style="display:none;">
       <button class="nav-item active" data-screen="main">
         <span class="icon">🏠</span>
@@ -726,6 +795,10 @@
       <button class="nav-item" data-screen="budget">
         <span class="icon">💸</span>
         Бюджет
+      </button>
+      <button class="nav-item" data-screen="top">
+        <span class="icon">🏆</span>
+        Топ
       </button>
     </div>
   </div>
@@ -787,6 +860,8 @@
       selectedMonth: null,
       budgetEntries: [],
       budgetLimits: {},
+      savingsGoal: null,
+      leaderboardProfile: { enabled: false, nickname: '', showGoal: true },
     };
 
     let currentView = { y: new Date().getFullYear(), m: new Date().getMonth() };
@@ -1065,7 +1140,64 @@
     }
 
 
+
+    function renderSavingsGoal() {
+      const goal = state.savingsGoal || {};
+      document.getElementById('goalTitle').value = goal.title || '';
+      document.getElementById('goalTarget').value = goal.target || '';
+      document.getElementById('goalCurrency').value = goal.currency === 'EUR' ? 'EUR' : 'PLN';
+      document.getElementById('goalDeadline').value = goal.deadline || '';
+      const target = Math.max(0, Number(goal.target) || 0);
+      const saved = Math.max(0, Number(goal.saved) || 0);
+      const remaining = Math.max(0, target - saved);
+      const percent = target > 0 ? Math.min(100, saved / target * 100) : 0;
+      const currency = goal.currency === 'EUR' ? 'EUR' : 'PLN';
+      document.getElementById('goalProgressBar').style.width = percent + '%';
+      document.getElementById('goalProgressText').textContent = target > 0
+        ? (goal.title || 'Моя цель') + ' · ' + formatMoney(percent) + '% выполнено · накоплено ' + formatMoney(saved) + ' / ' + formatMoney(target) + ' ' + currency
+        : 'Создай цель и начни отмечать накопления.';
+      document.getElementById('goalRemaining').textContent = target > 0 ? formatMoney(remaining) + ' ' + currency : '—';
+      let monthly = 0;
+      if (remaining > 0 && goal.deadline) {
+        const deadline = new Date(goal.deadline + 'T12:00:00');
+        const now = new Date();
+        const months = Math.max(1, (deadline.getFullYear() - now.getFullYear()) * 12 + deadline.getMonth() - now.getMonth() + (deadline.getDate() > now.getDate() ? 1 : 0));
+        monthly = remaining / months;
+      }
+      document.getElementById('goalMonthly').textContent = target > 0 ? (goal.deadline ? formatMoney(monthly) + ' ' + currency : 'Укажи срок') : '—';
+    }
+
+    document.getElementById('saveGoal').addEventListener('click', () => {
+      const title = document.getElementById('goalTitle').value.trim();
+      const target = Number(document.getElementById('goalTarget').value);
+      const currency = document.getElementById('goalCurrency').value === 'EUR' ? 'EUR' : 'PLN';
+      const deadline = document.getElementById('goalDeadline').value;
+      if (!title || !Number.isFinite(target) || target <= 0) {
+        alert('Укажи название цели и сумму больше нуля.');
+        return;
+      }
+      const old = state.savingsGoal || {};
+      state.savingsGoal = { title, target: Math.round(target * 100) / 100, saved: Math.max(0, Number(old.saved) || 0), currency, deadline };
+      save();
+      renderSavingsGoal();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    document.getElementById('addGoalContribution').addEventListener('click', () => {
+      const amount = Number(document.getElementById('goalContribution').value);
+      if (!state.savingsGoal || !(Number(state.savingsGoal.target) > 0) || !Number.isFinite(amount) || amount <= 0) {
+        alert('Сначала создай цель и введи сумму накопления.');
+        return;
+      }
+      state.savingsGoal.saved = Math.round(((Number(state.savingsGoal.saved) || 0) + amount) * 100) / 100;
+      document.getElementById('goalContribution').value = '';
+      save();
+      renderSavingsGoal();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
     function renderBudget() {
+      renderSavingsGoal();
       if (!Array.isArray(state.budgetEntries)) state.budgetEntries = [];
       if (!state.budgetLimits || typeof state.budgetLimits !== 'object') state.budgetLimits = {};
       const { y, m } = state.selectedMonth;
@@ -1217,9 +1349,9 @@
       document.body.classList.toggle('cal-mode', id === 'screen-calendar');
 
       const nav = document.getElementById('bottomNav');
-      if (id === 'screen-main' || id === 'screen-calendar' || id === 'screen-budget') {
+      if (id === 'screen-main' || id === 'screen-calendar' || id === 'screen-budget' || id === 'screen-top') {
         nav.style.display = 'flex';
-        const activeScreen = id === 'screen-main' ? 'main' : (id === 'screen-calendar' ? 'calendar' : 'budget');
+        const activeScreen = id === 'screen-main' ? 'main' : (id === 'screen-calendar' ? 'calendar' : (id === 'screen-budget' ? 'budget' : 'top'));
         document.querySelectorAll('.nav-item').forEach(n => {
           n.classList.toggle('active', n.dataset.screen === activeScreen);
         });
@@ -1476,6 +1608,94 @@
       document.getElementById('monthModal').classList.remove('show');
     });
 
+
+    let leaderboardPeriod = 'month';
+    let leaderboardOffset = 0;
+    let leaderboardLoading = false;
+
+    function renderLeaderboardProfile() {
+      const profile = state.leaderboardProfile || { enabled:false, nickname:'', showGoal:true };
+      document.getElementById('leaderboardNickname').value = profile.nickname || '';
+      document.getElementById('leaderboardEnabled').checked = profile.enabled === true;
+      document.getElementById('leaderboardShowGoal').checked = profile.showGoal !== false;
+    }
+
+    document.getElementById('saveLeaderboardProfile').addEventListener('click', () => {
+      const nickname = document.getElementById('leaderboardNickname').value.trim();
+      const enabled = document.getElementById('leaderboardEnabled').checked;
+      const showGoal = document.getElementById('leaderboardShowGoal').checked;
+      if (enabled && nickname.length < 2) {
+        alert('Для участия в рейтинге придумай никнейм минимум из 2 символов.');
+        return;
+      }
+      state.leaderboardProfile = { enabled, nickname: nickname.slice(0,24), showGoal };
+      save();
+      renderLeaderboardProfile();
+      loadLeaderboard(true);
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    });
+
+    function escapeLeaderboardText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    async function loadLeaderboard(reset = false) {
+      if (leaderboardLoading) return;
+      if (!syncEnabled) {
+        document.getElementById('leaderboardStatus').textContent = 'Рейтинг доступен при открытии приложения через Telegram и подключённый сервер.';
+        return;
+      }
+      if (reset) {
+        leaderboardOffset = 0;
+        document.getElementById('leaderboardList').innerHTML = '';
+      }
+      leaderboardLoading = true;
+      const status = document.getElementById('leaderboardStatus');
+      const more = document.getElementById('leaderboardMore');
+      more.disabled = true;
+      try {
+        const url = API_BASE + '/api/leaderboard?period=' + encodeURIComponent(leaderboardPeriod) + '&offset=' + leaderboardOffset;
+        const response = await fetch(url, { headers: { 'Authorization':'tma ' + INIT_DATA } });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        const list = document.getElementById('leaderboardList');
+        if (reset && !data.items.length) {
+          list.innerHTML = '<div class="top-empty">Пока никто не включил участие в рейтинге.<br>Стань одним из первых!</div>';
+        } else {
+          data.items.forEach((player, index) => {
+            const rank = leaderboardOffset + index + 1;
+            const goal = player.goal;
+            const goalHtml = goal
+              ? '<div class="top-player-goal">🎯 ' + escapeLeaderboardText(goal.title) + ' · ' + formatMoney(goal.saved) + ' / ' + formatMoney(goal.target) + ' ' + escapeLeaderboardText(goal.currency) + ' · ' + formatMoney(goal.percent) + '%</div><div class="top-goal-track"><span style="width:' + Math.max(0,Math.min(100,Number(goal.percent)||0)) + '%"></span></div>'
+              : '<div class="top-player-goal">Цель не опубликована</div>';
+            const row = document.createElement('div');
+            row.className = 'top-player';
+            row.innerHTML = '<div class="top-rank">' + rank + '</div><div class="top-player-info"><div class="top-player-name">' + escapeLeaderboardText(player.nickname) + '</div>' + goalHtml + '</div><div class="top-player-money">' + formatMoney(player.earned) + ' PLN</div>';
+            list.appendChild(row);
+          });
+        }
+        leaderboardOffset += data.items.length;
+        status.textContent = 'Участников: ' + data.total + ' · Период: ' + ({month:'этот месяц','3m':'3 месяца','6m':'6 месяцев','12m':'12 месяцев',all:'всё время'}[leaderboardPeriod]);
+        more.style.display = data.has_more ? 'block' : 'none';
+      } catch (error) {
+        status.textContent = 'Не удалось загрузить рейтинг. Проверь подключение и попробуй ещё раз.';
+        more.style.display = 'block';
+      } finally {
+        leaderboardLoading = false;
+        more.disabled = false;
+        more.textContent = 'Показать ещё 30';
+      }
+    }
+
+    document.getElementById('leaderboardFilters').addEventListener('click', event => {
+      const button = event.target.closest('[data-period]');
+      if (!button) return;
+      leaderboardPeriod = button.dataset.period;
+      document.querySelectorAll('.top-filter').forEach(item => item.classList.toggle('active', item === button));
+      loadLeaderboard(true);
+    });
+    document.getElementById('leaderboardMore').addEventListener('click', () => loadLeaderboard(false));
+
     document.querySelectorAll('.nav-item').forEach(item => {
       item.addEventListener('click', () => {
         const screen = item.dataset.screen;
@@ -1490,6 +1710,10 @@
         } else if (screen === 'budget') {
           showScreen('screen-budget');
           renderBudget();
+        } else if (screen === 'top') {
+          showScreen('screen-top');
+          renderLeaderboardProfile();
+          loadLeaderboard(true);
         }
       });
     });
