@@ -57,6 +57,17 @@
       background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.82) 60%, rgba(0,0,0,0.92) 100%);
     }
 
+    .bg::after { transition: background 0.2s; }
+    body.cal-mode .bg::after {
+      background: rgba(0,0,0,0.9);
+    }
+    body.cal-mode .cal-day { background: rgba(255,255,255,0.09); color: #fff; }
+    body.cal-mode .cal-day.empty { background: transparent; }
+    body.cal-mode .cal-day.type-day { background: var(--pink-soft); color: #ffb6d5; }
+    body.cal-mode .cal-day.type-night { background: #111; color: #ccc; }
+    body.cal-mode .cal-day.type-off { background: var(--red-soft); color: #ff8a9a; }
+    body.cal-mode .cal-day.type-extra { background: var(--green-soft); color: #8affb0; }
+
     .app {
       position: relative;
       z-index: 1;
@@ -717,6 +728,8 @@
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
 
+      document.body.classList.toggle('cal-mode', id === 'screen-calendar');
+
       const nav = document.getElementById('bottomNav');
       if (id === 'screen-main' || id === 'screen-calendar') {
         nav.style.display = 'flex';
@@ -852,9 +865,7 @@
       }
       if (selectedType === 'clear' || !selectedType) {
         selectedDays.forEach(key => {
-          if (state.days[key]) {
-            state.days[key].type = null;
-          }
+          delete state.days[key];
         });
         save();
         selectedDays.clear();
@@ -900,12 +911,16 @@
     document.getElementById('prevMonth').addEventListener('click', () => {
       currentView.m--;
       if (currentView.m < 0) { currentView.m = 11; currentView.y--; }
+      state.selectedMonth = { y: currentView.y, m: currentView.m };
+      save();
       selectedDays.clear();
       renderCalendar();
     });
     document.getElementById('nextMonth').addEventListener('click', () => {
       currentView.m++;
       if (currentView.m > 11) { currentView.m = 0; currentView.y++; }
+      state.selectedMonth = { y: currentView.y, m: currentView.m };
+      save();
       selectedDays.clear();
       renderCalendar();
     });
