@@ -577,6 +577,29 @@
     .top-empty { text-align:center; color:var(--muted); padding:22px 10px; font-size:13px; line-height:1.5; }
     .top-more { margin-top:12px; }
     .top-status { color:var(--muted); font-size:11px; margin-top:8px; line-height:1.4; }
+
+    .analytics-chart { display:flex; align-items:stretch; gap:8px; height:150px; padding:12px 2px 0; border-bottom:1px solid var(--card-border); }
+    .analytics-month { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; color:var(--muted); font-size:10px; }
+    .analytics-bars { width:100%; max-width:42px; height:120px; display:flex; align-items:flex-end; justify-content:center; gap:4px; }
+    .analytics-bar { width:42%; min-height:3px; border-radius:5px 5px 0 0; }
+    .analytics-bar.income { background:linear-gradient(180deg,#e83e8c,#8b2c68); }
+    .analytics-bar.expense { background:linear-gradient(180deg,#ff7a8a,#a52b43); }
+    .analytics-legend { display:flex; gap:16px; color:var(--muted); font-size:11px; margin-top:10px; }
+    .analytics-categories { display:flex; flex-direction:column; gap:12px; color:var(--muted); font-size:12px; }
+    .analytics-category-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; }
+    .analytics-category-top strong { color:var(--text); white-space:nowrap; }
+    .league-hero { text-align:center; background:linear-gradient(145deg,rgba(74,48,20,.8),rgba(22,18,16,.96)); border:1px solid rgba(255,205,100,.25); border-radius:20px; padding:24px 18px; margin-bottom:14px; }
+    .league-emblem { font-size:54px; margin-bottom:8px; }
+    .league-name { font-size:27px; font-weight:900; margin:4px 0; }
+    .league-xp { color:var(--muted); font-size:13px; margin-bottom:10px; }
+    .league-achievements { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .league-achievement { display:flex; align-items:center; gap:9px; min-width:0; padding:11px 9px; background:rgba(255,255,255,.04); border:1px solid var(--card-border); border-radius:12px; opacity:.55; }
+    .league-achievement.unlocked { opacity:1; border-color:rgba(255,205,100,.35); background:rgba(255,205,100,.07); }
+    .league-achievement > span { font-size:22px; }
+    .league-achievement strong { display:block; font-size:11px; }
+    .league-achievement small { display:block; color:var(--muted); font-size:9px; margin-top:3px; line-height:1.3; }
+    .nav-item { min-width:0; padding-left:2px; padding-right:2px; font-size:10px; }
+    .nav-item span.icon { font-size:18px; }
   </style>
 </head>
 <body>
@@ -759,31 +782,54 @@
       </div>
     </div>
 
-    <div id="screen-top" class="screen">
-      <div class="cal-header"><h2>🏆 Топ игроков</h2></div>
-      <div class="top-panel">
-        <h3>Твой профиль в рейтинге</h3>
-        <input class="budget-input" id="leaderboardNickname" maxlength="24" placeholder="Публичный никнейм" />
-        <label class="check-row"><input type="checkbox" id="leaderboardEnabled" /> Участвовать в рейтинге и показывать мой заработок</label>
-        <label class="check-row"><input type="checkbox" id="leaderboardShowGoal" checked /> Показывать мою цель и её прогресс</label>
-        <button class="btn btn-secondary" id="saveLeaderboardProfile">Сохранить настройки профиля</button>
-        <div class="top-status">Участие выключено по умолчанию. В рейтинге не показываются Telegram ID, имя аккаунта, часы или история операций.</div>
+    <div id="screen-analytics" class="screen">
+      <div class="cal-header"><h2>📊 Финансовая аналитика</h2></div>
+      <div class="top-filters" id="analyticsFilters">
+        <button class="top-filter active" data-range="1">Месяц</button>
+        <button class="top-filter" data-range="3">3 месяца</button>
+        <button class="top-filter" data-range="6">6 месяцев</button>
+        <button class="top-filter" data-range="12">12 месяцев</button>
       </div>
-      <div class="top-filters" id="leaderboardFilters">
-        <button class="top-filter active" data-period="month">Месяц</button>
-        <button class="top-filter" data-period="3m">3 месяца</button>
-        <button class="top-filter" data-period="6m">6 месяцев</button>
-        <button class="top-filter" data-period="12m">12 месяцев</button>
-        <button class="top-filter" data-period="all">Всё время</button>
+      <div class="budget-summary">
+        <div class="budget-card"><div class="label">Заработано</div><div class="value" id="analyticsIncome">0 PLN</div></div>
+        <div class="budget-card"><div class="label">Расходы</div><div class="value" id="analyticsExpenses">0 PLN</div></div>
+        <div class="budget-card"><div class="label">Остаток</div><div class="value" id="analyticsNet">0 PLN</div></div>
+        <div class="budget-card"><div class="label">За час в среднем</div><div class="value" id="analyticsHourly">0 PLN</div></div>
       </div>
-      <div class="top-panel">
-        <div class="insight-kicker">🥇 Рейтинг по заработку</div>
-        <div class="top-status" id="leaderboardStatus">Загрузка рейтинга…</div>
-        <div id="leaderboardList"></div>
-        <button class="btn btn-secondary top-more" id="leaderboardMore" style="display:none;">Показать ещё 30</button>
+      <div class="goal-panel">
+        <h3>🔮 Прогноз заработка</h3>
+        <div class="value" style="font-size:26px;font-weight:800" id="analyticsForecast">— PLN</div>
+        <div class="insight-copy" id="analyticsForecastNote">Расчёт появится после внесения смен.</div>
+      </div>
+      <div class="goal-panel">
+        <h3>📈 Доходы и расходы по месяцам</h3>
+        <div id="analyticsChart" class="analytics-chart"></div>
+        <div class="analytics-legend"><span>🟣 Заработок</span><span>🔴 Расходы</span></div>
+      </div>
+      <div class="goal-panel">
+        <h3>🧾 Куда уходят деньги</h3>
+        <div id="analyticsCategories" class="analytics-categories"></div>
       </div>
     </div>
-    <div class="bottom-nav" id="bottomNav" style="display:none;">
+
+    <div id="screen-league" class="screen">
+      <div class="cal-header"><h2>🏅 Моя лига</h2></div>
+      <div class="league-hero">
+        <div class="league-emblem" id="leagueEmblem">🥉</div>
+        <div class="insight-kicker">Твой личный уровень</div>
+        <div class="league-name" id="leagueName">Бронза</div>
+        <div class="league-xp" id="leagueXP">0 XP</div>
+        <div class="goal-progress"><span id="leagueProgress"></span></div>
+        <div class="insight-copy" id="leagueProgressText">Записывай смены, чтобы продвигаться по лигам.</div>
+      </div>
+      <div class="goal-panel">
+        <h3>🎖️ Достижения</h3>
+        <div id="leagueAchievements" class="league-achievements"></div>
+      </div>
+      <div class="insight-note">Лига рассчитывается только по твоим данным на этом устройстве/в твоём аккаунте. Общего онлайн-рейтинга и публикации заработка нет.</div>
+    </div>
+
+        <div class="bottom-nav" id="bottomNav" style="display:none;">
       <button class="nav-item active" data-screen="main">
         <span class="icon">🏠</span>
         Главная
@@ -796,9 +842,17 @@
         <span class="icon">💸</span>
         Бюджет
       </button>
-      <button class="nav-item" data-screen="top">
-        <span class="icon">🏆</span>
-        Топ
+      <button class="nav-item" data-screen="analytics">
+        <span class="icon">📊</span>
+        Аналитика
+      </button>
+      <button class="nav-item" data-screen="league">
+        <span class="icon">🏅</span>
+        Лига
+      </button>
+      <button class="nav-item" data-screen="extras">
+        <span class="icon">➕</span>
+        Доп. смены
       </button>
     </div>
   </div>
@@ -861,7 +915,6 @@
       budgetEntries: [],
       budgetLimits: {},
       savingsGoal: null,
-      leaderboardProfile: { enabled: false, nickname: '', showGoal: true },
     };
 
     let currentView = { y: new Date().getFullYear(), m: new Date().getMonth() };
@@ -1349,9 +1402,13 @@
       document.body.classList.toggle('cal-mode', id === 'screen-calendar');
 
       const nav = document.getElementById('bottomNav');
-      if (id === 'screen-main' || id === 'screen-calendar' || id === 'screen-budget' || id === 'screen-top') {
+      const navScreens = {
+        'screen-main':'main', 'screen-calendar':'calendar', 'screen-budget':'budget',
+        'screen-analytics':'analytics', 'screen-league':'league'
+      };
+      if (navScreens[id]) {
         nav.style.display = 'flex';
-        const activeScreen = id === 'screen-main' ? 'main' : (id === 'screen-calendar' ? 'calendar' : (id === 'screen-budget' ? 'budget' : 'top'));
+        const activeScreen = navScreens[id];
         document.querySelectorAll('.nav-item').forEach(n => {
           n.classList.toggle('active', n.dataset.screen === activeScreen);
         });
@@ -1609,97 +1666,174 @@
     });
 
 
-    let leaderboardPeriod = 'month';
-    let leaderboardOffset = 0;
-    let leaderboardLoading = false;
+    // ---------- Локальная финансовая аналитика ----------
+    let analyticsRange = 1;
 
-    function renderLeaderboardProfile() {
-      const profile = state.leaderboardProfile || { enabled:false, nickname:'', showGoal:true };
-      document.getElementById('leaderboardNickname').value = profile.nickname || '';
-      document.getElementById('leaderboardEnabled').checked = profile.enabled === true;
-      document.getElementById('leaderboardShowGoal').checked = profile.showGoal !== false;
+    function monthFinancials(prefix) {
+      let hours = 0, earned = 0, expenses = 0, extraIncome = 0;
+      const mainRate = Number(state.rate) || 0;
+      Object.entries(state.days || {}).forEach(([key, day]) => {
+        if (!key.startsWith(prefix) || !day || typeof day !== 'object') return;
+        const h = Math.max(0, Number(day.hours) || 0);
+        const rate = day.rate !== undefined && day.rate !== null && day.rate !== '' ? Math.max(0, Number(day.rate) || 0) : mainRate;
+        hours += h;
+        earned += h * rate + Math.max(0, Number(day.bonus) || 0);
+      });
+      const deduction = Math.max(0, Number((state.deductions || {})[prefix]) || 0);
+      (Array.isArray(state.budgetEntries) ? state.budgetEntries : []).forEach(entry => {
+        if (!entry || !String(entry.date || '').startsWith(prefix)) return;
+        const amount = Math.max(0, Number(entry.amount) || 0);
+        if (entry.type === 'expense') expenses += amount;
+        else if (entry.type === 'income') extraIncome += amount;
+      });
+      return { hours, earned, deduction, expenses, extraIncome, net: earned - deduction + extraIncome - expenses };
     }
 
-    document.getElementById('saveLeaderboardProfile').addEventListener('click', () => {
-      const nickname = document.getElementById('leaderboardNickname').value.trim();
-      const enabled = document.getElementById('leaderboardEnabled').checked;
-      const showGoal = document.getElementById('leaderboardShowGoal').checked;
-      if (enabled && nickname.length < 2) {
-        alert('Для участия в рейтинге придумай никнейм минимум из 2 символов.');
-        return;
+    function renderAnalytics() {
+      const anchor = state.selectedMonth || { y:new Date().getFullYear(), m:new Date().getMonth() };
+      const months = [];
+      for (let i = analyticsRange - 1; i >= 0; i--) {
+        const d = new Date(anchor.y, anchor.m - i, 1);
+        const prefix = monthKey(d.getFullYear(), d.getMonth());
+        months.push({ prefix, label: MONTH_NAMES[d.getMonth()].slice(0,3), year:d.getFullYear(), ...monthFinancials(prefix) });
       }
-      state.leaderboardProfile = { enabled, nickname: nickname.slice(0,24), showGoal };
-      save();
-      renderLeaderboardProfile();
-      if (syncEnabled && serverReady) {
-        clearTimeout(pushTimer);
-        pushToServer().then(() => loadLeaderboard(true));
+      const totals = months.reduce((a,m) => ({
+        hours:a.hours+m.hours, earned:a.earned+m.earned, deduction:a.deduction+m.deduction,
+        expenses:a.expenses+m.expenses, extraIncome:a.extraIncome+m.extraIncome, net:a.net+m.net
+      }), { hours:0, earned:0, deduction:0, expenses:0, extraIncome:0, net:0 });
+      document.getElementById('analyticsIncome').textContent = formatMoney(totals.earned + totals.extraIncome) + ' PLN';
+      document.getElementById('analyticsExpenses').textContent = formatMoney(totals.expenses + totals.deduction) + ' PLN';
+      const netEl = document.getElementById('analyticsNet');
+      netEl.textContent = formatMoney(totals.net) + ' PLN';
+      netEl.style.color = totals.net >= 0 ? '#7dffa8' : '#ff7a8a';
+      document.getElementById('analyticsHourly').textContent = formatMoney(totals.hours ? totals.earned / totals.hours : 0) + ' PLN';
+      const now = new Date();
+      const selectedIsCurrent = anchor.y === now.getFullYear() && anchor.m === now.getMonth();
+      const selected = monthFinancials(monthKey(anchor.y, anchor.m));
+      const daysInMonth = new Date(anchor.y, anchor.m + 1, 0).getDate();
+      const elapsed = selectedIsCurrent ? Math.max(1, now.getDate()) : daysInMonth;
+      const forecast = selectedIsCurrent ? (selected.earned + selected.extraIncome) / elapsed * daysInMonth - selected.deduction - selected.expenses : selected.net;
+      document.getElementById('analyticsForecast').textContent = formatMoney(forecast) + ' PLN';
+      document.getElementById('analyticsForecastNote').textContent = selectedIsCurrent
+        ? 'Оценка на конец месяца по текущему среднему темпу. Это прогноз, а не гарантированная зарплата.'
+        : 'Фактический финансовый результат выбранного месяца.';
+      const chart = document.getElementById('analyticsChart');
+      chart.innerHTML = '';
+      const max = Math.max(1, ...months.flatMap(m => [m.earned + m.extraIncome, m.expenses + m.deduction]));
+      months.forEach(m => {
+        const group = document.createElement('div');
+        group.className = 'analytics-month';
+        const bars = document.createElement('div');
+        bars.className = 'analytics-bars';
+        const income = document.createElement('div');
+        income.className = 'analytics-bar income';
+        income.style.height = Math.max(3, (m.earned + m.extraIncome) / max * 100) + '%';
+        income.title = 'Доход: ' + formatMoney(m.earned + m.extraIncome) + ' PLN';
+        const expense = document.createElement('div');
+        expense.className = 'analytics-bar expense';
+        expense.style.height = Math.max(3, (m.expenses + m.deduction) / max * 100) + '%';
+        expense.title = 'Расходы: ' + formatMoney(m.expenses + m.deduction) + ' PLN';
+        bars.append(income, expense);
+        const label = document.createElement('small');
+        label.textContent = m.label + (analyticsRange > 6 ? ' ' + String(m.year).slice(-2) : '');
+        group.append(bars, label);
+        chart.appendChild(group);
+      });
+      const categories = {};
+      (Array.isArray(state.budgetEntries) ? state.budgetEntries : []).forEach(entry => {
+        if (!entry || entry.type !== 'expense' || !String(entry.date || '').startsWith(monthKey(anchor.y, anchor.m))) return;
+        const category = String(entry.category || 'Другое');
+        categories[category] = (categories[category] || 0) + Math.max(0, Number(entry.amount) || 0);
+      });
+      const categoryBox = document.getElementById('analyticsCategories');
+      categoryBox.innerHTML = '';
+      const categoryItems = Object.entries(categories).sort((a,b) => b[1]-a[1]);
+      if (!categoryItems.length) {
+        categoryBox.textContent = 'Добавь расходы в разделе «Бюджет», и здесь появится их разбивка.';
       } else {
-        loadLeaderboard(true);
-      }
-      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    });
-
-    function escapeLeaderboardText(value) {
-      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    }
-
-    async function loadLeaderboard(reset = false) {
-      if (leaderboardLoading) return;
-      if (!syncEnabled) {
-        document.getElementById('leaderboardStatus').textContent = 'Рейтинг доступен при открытии приложения через Telegram и подключённый сервер.';
-        return;
-      }
-      if (reset) {
-        leaderboardOffset = 0;
-        document.getElementById('leaderboardList').innerHTML = '';
-      }
-      leaderboardLoading = true;
-      const status = document.getElementById('leaderboardStatus');
-      const more = document.getElementById('leaderboardMore');
-      more.disabled = true;
-      try {
-        const url = API_BASE + '/api/leaderboard?period=' + encodeURIComponent(leaderboardPeriod) + '&offset=' + leaderboardOffset;
-        const response = await fetch(url, { headers: { 'Authorization':'tma ' + INIT_DATA } });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
-        const list = document.getElementById('leaderboardList');
-        if (reset && !data.items.length) {
-          list.innerHTML = '<div class="top-empty">Пока никто не включил участие в рейтинге.<br>Стань одним из первых!</div>';
-        } else {
-          data.items.forEach((player, index) => {
-            const rank = leaderboardOffset + index + 1;
-            const goal = player.goal;
-            const goalHtml = goal
-              ? '<div class="top-player-goal">🎯 ' + escapeLeaderboardText(goal.title) + ' · ' + formatMoney(goal.saved) + ' / ' + formatMoney(goal.target) + ' ' + escapeLeaderboardText(goal.currency) + ' · ' + formatMoney(goal.percent) + '%</div><div class="top-goal-track"><span style="width:' + Math.max(0,Math.min(100,Number(goal.percent)||0)) + '%"></span></div>'
-              : '<div class="top-player-goal">Цель не опубликована</div>';
-            const row = document.createElement('div');
-            row.className = 'top-player';
-            row.innerHTML = '<div class="top-rank">' + rank + '</div><div class="top-player-info"><div class="top-player-name">' + escapeLeaderboardText(player.nickname) + '</div>' + goalHtml + '</div><div class="top-player-money">' + formatMoney(player.earned) + ' PLN</div>';
-            list.appendChild(row);
-          });
-        }
-        leaderboardOffset += data.items.length;
-        status.textContent = 'Участников: ' + data.total + ' · Период: ' + ({month:'этот месяц','3m':'3 месяца','6m':'6 месяцев','12m':'12 месяцев',all:'всё время'}[leaderboardPeriod]);
-        more.style.display = data.has_more ? 'block' : 'none';
-      } catch (error) {
-        status.textContent = 'Не удалось загрузить рейтинг. Проверь подключение и попробуй ещё раз.';
-        more.style.display = 'block';
-      } finally {
-        leaderboardLoading = false;
-        more.disabled = false;
-        more.textContent = 'Показать ещё 30';
+        const categoryTotal = categoryItems.reduce((sum,item) => sum + item[1], 0) || 1;
+        categoryItems.slice(0,8).forEach(([name, amount]) => {
+          const row = document.createElement('div');
+          row.className = 'analytics-category';
+          const top = document.createElement('div');
+          top.className = 'analytics-category-top';
+          const label = document.createElement('span');
+          label.textContent = name;
+          const value = document.createElement('strong');
+          value.textContent = formatMoney(amount) + ' PLN';
+          top.append(label,value);
+          const track = document.createElement('div');
+          track.className = 'budget-progress';
+          const fill = document.createElement('span');
+          fill.style.width = (amount / categoryTotal * 100) + '%';
+          track.appendChild(fill);
+          row.append(top,track);
+          categoryBox.appendChild(row);
+        });
       }
     }
 
-    document.getElementById('leaderboardFilters').addEventListener('click', event => {
-      const button = event.target.closest('[data-period]');
+    document.getElementById('analyticsFilters').addEventListener('click', event => {
+      const button = event.target.closest('[data-range]');
       if (!button) return;
-      leaderboardPeriod = button.dataset.period;
-      document.querySelectorAll('.top-filter').forEach(item => item.classList.toggle('active', item === button));
-      loadLeaderboard(true);
+      analyticsRange = Number(button.dataset.range) || 1;
+      document.querySelectorAll('#analyticsFilters .top-filter').forEach(item => item.classList.toggle('active', item === button));
+      renderAnalytics();
     });
-    document.getElementById('leaderboardMore').addEventListener('click', () => loadLeaderboard(false));
+
+    // ---------- Лига: личный прогресс, без онлайн-рейтинга ----------
+    function renderLeague() {
+      const workDays = Object.entries(state.days || {}).filter(([key,day]) =>
+        /^\\d{4}-\\d{2}-\\d{2}$/.test(key) && day && Number(day.hours) > 0
+      );
+      const shiftCount = workDays.length;
+      const extraCount = workDays.filter(([,day]) => day.type === 'extra').length;
+      const xp = shiftCount * 10 + extraCount * 5;
+      const tiers = [
+        { name:'Бронза', icon:'🥉', min:0 },
+        { name:'Серебро', icon:'🥈', min:100 },
+        { name:'Золото', icon:'🥇', min:300 },
+        { name:'Платина', icon:'💠', min:700 },
+        { name:'Алмаз', icon:'💎', min:1400 },
+        { name:'Мастер', icon:'👑', min:2500 }
+      ];
+      let tierIndex = 0;
+      for (let i=0;i<tiers.length;i++) if (xp >= tiers[i].min) tierIndex = i;
+      const tier = tiers[tierIndex];
+      const next = tiers[tierIndex + 1];
+      document.getElementById('leagueEmblem').textContent = tier.icon;
+      document.getElementById('leagueName').textContent = tier.name;
+      document.getElementById('leagueXP').textContent = xp + ' XP · ' + shiftCount + ' смен';
+      const progress = next ? Math.max(0,Math.min(100,(xp-tier.min)/(next.min-tier.min)*100)) : 100;
+      document.getElementById('leagueProgress').style.width = progress + '%';
+      document.getElementById('leagueProgressText').textContent = next
+        ? 'До лиги «' + next.name + '» осталось ' + (next.min-xp) + ' XP.'
+        : 'Максимальная лига достигнута. Ты на вершине своей шкалы!';
+      const milestones = [
+        { count:1, title:'Первая смена', icon:'🌱', desc:'Запиши первую отработанную смену.' },
+        { count:10, title:'Вошёл в ритм', icon:'⚡', desc:'10 отмеченных смен.' },
+        { count:25, title:'Стабильность', icon:'🔥', desc:'25 отмеченных смен.' },
+        { count:50, title:'Профи', icon:'🏆', desc:'50 отмеченных смен.' },
+        { count:100, title:'Легенда', icon:'👑', desc:'100 отмеченных смен.' }
+      ];
+      const box = document.getElementById('leagueAchievements');
+      box.innerHTML = '';
+      milestones.forEach(item => {
+        const unlocked = shiftCount >= item.count;
+        const card = document.createElement('div');
+        card.className = 'league-achievement' + (unlocked ? ' unlocked' : '');
+        const icon = document.createElement('span');
+        icon.textContent = item.icon;
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        const desc = document.createElement('small');
+        desc.textContent = unlocked ? 'Получено' : item.desc + ' · ' + shiftCount + '/' + item.count;
+        info.append(title,desc);
+        card.append(icon,info);
+        box.appendChild(card);
+      });
+    }
 
     document.querySelectorAll('.nav-item').forEach(item => {
       item.addEventListener('click', () => {
@@ -1715,10 +1849,16 @@
         } else if (screen === 'budget') {
           showScreen('screen-budget');
           renderBudget();
-        } else if (screen === 'top') {
-          showScreen('screen-top');
-          renderLeaderboardProfile();
-          loadLeaderboard(true);
+        } else if (screen === 'analytics') {
+          showScreen('screen-analytics');
+          renderAnalytics();
+        } else if (screen === 'league') {
+          showScreen('screen-league');
+          renderLeague();
+        } else if (screen === 'extras') {
+          const url = 'https://script.google.com/macros/s/AKfycbxOKdlylRGO1TWcUZ-I02kNnI_XuqMdaIl7M1lMZWImzstcUteFLsqi28OF07Me2vn-8Q/exec';
+          if (tg?.openLink) tg.openLink(url);
+          else window.open(url, '_blank', 'noopener');
         }
       });
     });
