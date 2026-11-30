@@ -7,7 +7,21 @@ load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "")
-DATABASE_URL = os.getenv("DATABASE_URL", "")
+def _find_database_url() -> str:
+    # основное имя + запасные, которые Railway/шаблоны иногда используют
+    for name in ("DATABASE_URL", "DATABASE_PRIVATE_URL", "POSTGRES_URL", "DATABASE_PUBLIC_URL"):
+        value = (os.getenv(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+DATABASE_URL = _find_database_url()
+# Только имена переменных (без значений) — для диагностики в логах.
+DB_ENV_NAMES = sorted(
+    k for k in os.environ
+    if any(x in k.upper() for x in ("DATABASE", "POSTGRES", "PGHOST", "PGUSER", "RAILWAY_SERVICE", "RAILWAY_ENVIRONMENT_NAME"))
+)
 SQLITE_PATH = os.getenv("SQLITE_PATH", "data.db")
 PORT = int(os.getenv("PORT", "8080"))
 
