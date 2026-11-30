@@ -1,6 +1,7 @@
 """HTTP API для Mini App: GET/PUT /api/data (авторизация по Telegram initData)."""
 import logging
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from aiohttp import web
 
@@ -65,7 +66,7 @@ async def put_data(request: web.Request) -> web.Response:
 
 
 def _period_start(period: str) -> str:
-    today = date.today()
+    today = datetime.now(ZoneInfo("Europe/Warsaw")).date()
     if period == "all":
         return "0000-01"
     months = {"month": 1, "3m": 3, "6m": 6, "12m": 12}[period]
@@ -78,17 +79,27 @@ def _earned_in_period(data: dict, start_month: str) -> float:
     days = data.get("days") or {}
     if not isinstance(days, dict):
         return 0.0
-    main_rate = float(data.get("rate") or 0)
+    try:
+        main_rate = max(0.0, float(data.get("rate") or 0))
+    except (TypeError, ValueError):
+        main_rate = 0.0
+    today = datetime.now(ZoneInfo("Europe/Warsaw")).date().isoformat()
     total = 0.0
     for key, day in days.items():
-        if not isinstance(key, str) or key[:7] < start_month or not isinstance(day, dict):
+        if (
+            not isinstance(key, str)
+            or len(key) < 10
+            or key[:7] < start_month
+            or key[:10] > today
+            or not isinstance(day, dict)
+        ):
             continue
         try:
             hours = max(0.0, float(day.get("hours") or 0))
             raw_rate = day.get("rate")
-            rate = float(raw_rate) if raw_rate not in (None, "") else main_rate
+            rate = max(0.0, float(raw_rate)) if raw_rate not in (None, "") else main_rate
             bonus = max(0.0, float(day.get("bonus") or 0))
-            total += hours * max(0.0, rate) + bonus
+            total += hours * rate + bonus
         except (TypeError, ValueError):
             continue
     return round(total, 2)
