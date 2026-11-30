@@ -29,6 +29,11 @@
       padding: 0;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
+      -webkit-user-select: none;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     body {
@@ -796,6 +801,7 @@
     document.querySelectorAll('.type-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const type = btn.dataset.type;
+        document.getElementById('clearTypeBtn').textContent = 'Убрать';
         if (selectedType === type) {
           selectedType = null;
           btn.classList.remove(`active-${type}`);
@@ -814,7 +820,7 @@
     });
 
     document.getElementById('saveTypeBtn').addEventListener('click', () => {
-      if (!selectedType || selectedDays.size === 0) {
+      if (!selectedType || selectedType === 'clear' || selectedDays.size === 0) {
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
         return;
       }
@@ -836,9 +842,11 @@
     document.getElementById('clearTypeBtn').addEventListener('click', () => {
       if (selectedDays.size === 0) {
         selectedType = 'clear';
+        selectedDays.clear();
         document.querySelectorAll('.type-btn').forEach(b => {
           b.classList.remove('active-day','active-night','active-off','active-extra');
         });
+        document.getElementById('clearTypeBtn').textContent = 'Убрать: выбери дни';
         if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
         return;
       }
@@ -851,6 +859,7 @@
         save();
         selectedDays.clear();
         selectedType = null;
+        document.getElementById('clearTypeBtn').textContent = 'Убрать';
         renderCalendar();
         updateMainUI();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
