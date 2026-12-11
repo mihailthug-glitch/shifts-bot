@@ -201,6 +201,119 @@
       margin-top: 7px;
     }
 
+    .daily-insights-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: stretch;
+    }
+    .daily-insights-grid .insight-card {
+      aspect-ratio: 1 / 1;
+      min-width: 0;
+      min-height: 0;
+      height: auto;
+      margin: 0;
+      padding: 12px 11px;
+      border-radius: 17px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      isolation: isolate;
+    }
+    .daily-insights-grid .insight-card::before {
+      content: '';
+      position: absolute;
+      inset: -45% -35% auto auto;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.11), transparent 68%);
+      z-index: -1;
+      pointer-events: none;
+    }
+    .daily-insights-grid .insight-kicker {
+      font-size: 9px;
+      letter-spacing: .65px;
+      line-height: 1.35;
+      margin-bottom: 9px;
+      min-height: 24px;
+    }
+    .daily-insights-grid .insight-title {
+      font-size: 13px;
+      line-height: 1.25;
+      margin-bottom: 7px;
+      overflow-wrap: anywhere;
+    }
+    .daily-insights-grid .insight-copy {
+      color: #e0d6ce;
+      font-size: 11px;
+      line-height: 1.42;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      overflow: hidden;
+    }
+    .daily-insights-grid .insight-note {
+      font-size: 9px;
+      line-height: 1.25;
+      margin-top: auto;
+      padding-top: 7px;
+    }
+    .daily-insights-grid .moon-source {
+      color: #c9b9ee;
+      text-decoration: none;
+      width: fit-content;
+    }
+    .daily-insights-grid .moon-source:active { opacity: .7; }
+    .daily-advice-card {
+      background: linear-gradient(145deg, rgba(72, 24, 53, .96), rgba(22, 17, 26, .98));
+      border-color: rgba(232, 62, 140, .38);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.14);
+    }
+    .daily-insights-grid .moon-card {
+      background: linear-gradient(145deg, rgba(47, 39, 72, .97), rgba(17, 18, 30, .98));
+      border-color: rgba(195, 176, 235, .38);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.14);
+    }
+    @media (max-width: 340px) {
+      .daily-insights-grid { gap: 7px; }
+      .daily-insights-grid .insight-card { padding: 10px 9px; }
+      .daily-insights-grid .insight-kicker { font-size: 8px; }
+      .daily-insights-grid .insight-title { font-size: 12px; }
+      .daily-insights-grid .insight-copy { font-size: 10px; -webkit-line-clamp: 4; }
+    }
+
+    .screen.active { animation: screenReveal .34s cubic-bezier(.2,.75,.25,1) both; }
+    @keyframes screenReveal {
+      from { opacity: 0; transform: translateY(9px) scale(.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #screen-main.active .header-main { animation: contentRise .42s .02s both; }
+    #screen-main.active .daily-insights-grid { animation: contentRise .48s .08s both; }
+    #screen-main.active .stats-grid > * { animation: contentRise .42s both; }
+    #screen-main.active .stats-grid > *:nth-child(1) { animation-delay: .12s; }
+    #screen-main.active .stats-grid > *:nth-child(2) { animation-delay: .16s; }
+    #screen-main.active .stats-grid > *:nth-child(3) { animation-delay: .20s; }
+    #screen-main.active .stats-grid > *:nth-child(4) { animation-delay: .24s; }
+    #screen-main.active .stats-grid > *:nth-child(5) { animation-delay: .28s; }
+    #screen-main.active .stats-grid > *:nth-child(6) { animation-delay: .32s; }
+    @keyframes contentRise {
+      from { opacity:  0; transform: translateY(13px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .insight-card, .stat-card, .budget-card, .goal-panel, .btn, .nav-item {
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease, background-color .22s ease;
+    }
+    .daily-insights-grid .insight-card:active { transform: scale(.975); }
+    .stat-card:active, .budget-card:active { transform: translateY(-1px); }
+    .btn:active { transform: scale(.975); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
     .header-main {
       text-align: center;
       margin-bottom: 18px;
@@ -629,16 +742,18 @@
         <div class="month-label" id="currentMonthLabel">—</div>
       </div>
 
-      <div class="insight-card" id="dailyAdviceCard">
-        <div class="insight-kicker">✨ Подсказка дня</div>
-        <div class="insight-title" id="dailyAdviceTitle">Твой маленький шаг</div>
-        <div class="insight-copy" id="dailyAdviceText">Планируй смены и отдых так, чтобы хватало сил на свои цели.</div>
-      </div>
-      <div class="insight-card moon-card" id="moonHoroscopeCard">
-        <div class="insight-kicker">🌙 Лунный гороскоп</div>
-        <div class="insight-title" id="moonPhaseTitle">Лунный ритм</div>
-        <div class="insight-copy" id="moonHoroscopeText">Небольшой прогноз для настроения и планов.</div>
-        <span class="insight-note">Развлекательный прогноз, не научный совет.</span>
+      <div class="daily-insights-grid">
+        <div class="insight-card daily-advice-card" id="dailyAdviceCard">
+          <div class="insight-kicker">✨ Подсказка дня</div>
+          <div class="insight-title" id="dailyAdviceTitle">Твой маленький шаг</div>
+          <div class="insight-copy" id="dailyAdviceText">Планируй смены и отдых так, чтобы хватало сил на свои цели.</div>
+        </div>
+        <div class="insight-card moon-card" id="moonHoroscopeCard">
+          <div class="insight-kicker">🌙 Лунный гороскоп</div>
+          <div class="insight-title" id="moonPhaseTitle">Лунный ритм</div>
+          <div class="insight-copy" id="moonHoroscopeText">Загружаем актуальные данные Луны…</div>
+          <a class="insight-note moon-source" id="moonSourceLink" href="https://www.fatesight.com/developers" target="_blank" rel="noopener">Данные: Fatesight · развлекательный прогноз</a>
+        </div>
       </div>
 
       <div class="stats-grid">
@@ -1143,13 +1258,54 @@
     }
 
     const DAILY_ADVICE = [
-      ["Деньги любят план", "Отложи небольшую сумму сразу после зарплаты. Даже маленькая регулярная сумма постепенно превращается в запас."],
-      ["Сохраняй силы", "После тяжёлой смены восстановление тоже часть плана. Сон и отдых помогают держать стабильный темп."],
-      ["Проверь календарь", "Посмотри на ближайшие смены заранее и оставь время на еду, дорогу и отдых."],
-      ["Цель ближе, чем кажется", "Разбей большую финансовую цель на недельные шаги. Так прогресс проще заметить."],
-      ["Не теряй часы", "Записывай смену сразу после работы, пока помнишь точное количество часов и бонусы."],
-      ["Береги свой бюджет", "Перед покупкой дай себе паузу и проверь, вписывается ли она в план на месяц."],
-      ["Баланс важен", "Не заполняй работой каждую свободную минуту. В расписании должно оставаться место для жизни."]
+      ["Сначала запиши смену", "Внеси часы и бонус сразу после работы. Через неделю точные цифры уже не придётся восстанавливать по памяти."],
+      ["Зарплата любит порядок", "Раздели поступление на обязательные расходы, накопления и свободные деньги ещё до первых покупок."],
+      ["Пауза тоже продуктивна", "После длинной смены дай себе время поесть, выдохнуть и восстановиться. Усталость не нужно превращать в соревнование."],
+      ["Проверь ближайшие дни", "Посмотри календарь на три дня вперёд и заранее подготовь одежду, еду и дорогу."],
+      ["Маленькая сумма имеет вес", "Отложи сегодня хотя бы несколько злотых. Регулярность важнее красивой суммы за один раз."],
+      ["Не покупай на автомате", "Перед спонтанной покупкой подожди десять минут и спроси себя, нужна ли она на этой неделе."],
+      ["Сделай запас времени", "Оставь небольшой буфер на дорогу до работы. Спокойное начало смены лучше утренней гонки."],
+      ["Вода рядом", "Поставь бутылку воды на видное место и пей в течение дня небольшими порциями."],
+      ["Сон не переносится", "Постарайся лечь сегодня немного раньше. Один нормальный вечер может заметно облегчить следующую смену."],
+      ["Проверь расчёт", "Сверь часы, ставку и бонусы в календаре. Пара минут проверки помогает заметить ошибку до зарплаты."],
+      ["Одна цель на сегодня", "Выбери одну задачу, которую реально закончить сегодня. Не обязательно тащить на себе весь список."],
+      ["Разгрузи кошелёк", "Посмотри последние траты и найди одну мелочь, на которой можно сэкономить без дискомфорта."],
+      ["Подготовь перекус", "Возьми с собой еду или перекус заранее. Так проще не переплачивать за случайные покупки на работе."],
+      ["Выходной без чувства вины", "Отдыхай в свободный день без необходимости постоянно оправдываться за паузу."],
+      ["Сравни план и факт", "Посмотри, сколько часов планировал и сколько получилось. Используй цифры для следующего месяца, а не для самокритики."],
+      ["Сохрани важные чеки", "Если трата нужна для бюджета, внеси её сразу или сохрани чек до вечера."],
+      ["Двигайся по чуть-чуть", "Пять-десять минут прогулки или лёгкой разминки помогут переключиться после однообразной работы."],
+      ["Не забывай про документы", "Проверь, всё ли нужное на завтра лежит в одном месте: пропуск, ключи, карта и телефон."],
+      ["Устрой цифровую уборку", "Удали лишние уведомления на время сна, чтобы телефон не дёргал тебя без причины."],
+      ["Сначала обязательное", "Оплати или отложи деньги на обязательные платежи, а уже потом распределяй остаток."],
+      ["Сделай мини-ревизию", "Проверь холодильник и запасы перед походом в магазин. Список покупок спасает от дублей."],
+      ["Не сравнивай смены", "У всех разный темп, задачи и обстоятельства. Смотри на собственную динамику, а не на чужие цифры."],
+      ["Проверь обувь", "Если впереди длинная смена, удели внимание удобству обуви и сухим носкам. Комфорт начинается с мелочей."],
+      ["Раздели большую покупку", "Посчитай, сколько нужно откладывать каждую неделю, чтобы приблизить покупку без лишнего давления."],
+      ["Запланируй нормальный обед", "Не оставляй питание на случайность. Подумай заранее, когда и что получится съесть."],
+      ["Наведи порядок в календаре", "Убедись, что у отмеченных смен указаны часы. Так месячная статистика будет точнее."],
+      ["Сделай резерв", "Даже небольшой финансовый резерв помогает спокойнее переживать неожиданные расходы."],
+      ["Выдели время себе", "Оставь хотя бы полчаса на занятие, которое не связано с работой и обязанностями."],
+      ["Проверь дорогу", "Если маршрут меняется, заранее посмотри транспорт и возможные задержки."],
+      ["Не откладывай мелкую задачу", "Закрой одну небольшую бытовую задачу сейчас, чтобы она не висела в голове весь вечер."],
+      ["Оцени реальную нагрузку", "Если несколько дней подряд чувствуешь сильную усталость, пересмотри нагрузку и найди время на восстановление."],
+      ["Поставь лимит на покупки", "Определи комфортную сумму на необязательные траты до конца недели."],
+      ["Отметь свой прогресс", "Посмотри, что уже получилось за месяц. Не пропускай маленькие победы."],
+      ["Подготовь завтрашний день", "Собери нужные вещи вечером, чтобы утром осталось меньше решений и суеты."],
+      ["Проверь подписки", "Посмотри, нет ли сервисов, которыми ты давно не пользуешься, но за которые продолжаешь платить."],
+      ["Сделай перерыв для глаз", "Если много смотришь в экран после работы, ненадолго отложи телефон и дай глазам отдохнуть."],
+      ["Планируй без перегруза", "Оставь в расписании свободное место. План, в котором нет воздуха, быстро становится тяжёлым."],
+      ["Сверь расходы за неделю", "Пять минут на обзор трат помогут понять, куда уходит больше всего денег."],
+      ["Сохрани важную информацию", "Запиши адреса, контакты и рабочие детали в надёжное место, чтобы не искать их в последний момент."],
+      ["Не забывай про близких", "Напиши или позвони человеку, с которым давно хотел пообщаться. Работа не должна занимать весь день."],
+      ["Сделай спокойный старт", "Начни утро без спешки: вода, завтрак и проверка нужных вещей."],
+      ["Оставь деньги на дорогу", "Не распределяй весь остаток до копейки. Небольшой запас на транспорт и мелкие расходы пригодится."],
+      ["Обнови личную цель", "Вспомни, ради чего копишь или работаешь. Если цель изменилась, спокойно скорректируй план."],
+      ["Сравни цены", "Перед крупной покупкой проверь несколько магазинов и итоговую стоимость с доставкой."],
+      ["Побереги спину", "Меняй положение тела, используй удобную технику подъёма и не игнорируй дискомфорт."],
+      ["Сделай вечер легче", "Подготовь простую еду или одежду на завтра, чтобы после смены не пришлось решать всё с нуля."],
+      ["Проверь накопления", "Посмотри, насколько приблизился к своей цели, и выбери следующий небольшой шаг."],
+      ["Сегодня достаточно одного шага", "Не требуй от себя идеального дня. Сделай важное, а остальное перенеси без лишней тревоги."]
     ];
 
     const CALENDAR_QUOTES = [
@@ -1162,31 +1318,119 @@
       "Отмечай не только отработанные часы, но и то, как далеко ты уже продвинулся."
     ];
 
-    const MOON_PHASES = [
-      { name: "Новолуние", icon: "🌑", text: "Время символически начать с чистого листа. Выбери одну небольшую цель и сделай первый шаг без спешки." },
-      { name: "Растущий серп", icon: "🌒", text: "Период роста и накопления. Хороший повод постепенно укреплять привычку откладывать деньги и планировать смены." },
-      { name: "Первая четверть", icon: "🌓", text: "Подходящий символический момент проверить планы и решить, что мешает двигаться дальше. Один конкретный шаг лучше десяти обещаний." },
-      { name: "Растущая Луна", icon: "🌔", text: "Настрой на развитие: учись новому, замечай возможности и не забывай распределять нагрузку." },
-      { name: "Полнолуние", icon: "🌕", text: "Время подвести промежуточные итоги. Похвали себя за сделанное и не принимай финансовые решения на эмоциях." },
-      { name: "Убывающая Луна", icon: "🌖", text: "Символический период наведения порядка. Проверь расходы, закрой мелкие задачи и оставь время на восстановление." },
-      { name: "Последняя четверть", icon: "🌗", text: "Хороший повод избавиться от лишнего: ненужных трат, перегруженного расписания и задач без пользы." },
-      { name: "Убывающий серп", icon: "🌘", text: "Замедлись и восстановись. Иногда лучший шаг к цели — вовремя отдохнуть и подготовиться к новому циклу." }
-    ];
+    const MOON_CACHE_KEY = 'shifts_moon_data_v1';
+    const MOON_CACHE_TTL = 12 * 60 * 60 * 1000;
+    const MOON_SOURCE_URL = 'https://www.fatesight.com/developers';
+    let moonRequest = null;
+
+    const MOON_PHASE_NAMES = {
+      new_moon: 'Новолуние',
+      waxing_crescent: 'Растущий серп',
+      first_quarter: 'Первая четверть',
+      waxing_gibbous: 'Растущая Луна',
+      full_moon: 'Полнолуние',
+      waning_gibbous: 'Убывающая Луна',
+      last_quarter: 'Последняя четверть',
+      waning_crescent: 'Убывающий серп'
+    };
+    const MOON_PHASE_TEXT = {
+      new_moon: 'Символическое время для нового старта. Выбери одну понятную цель и начни с небольшого действия.',
+      waxing_crescent: 'Период роста и постепенного движения. Хорошо подходит для обучения, планирования и небольших шагов.',
+      first_quarter: 'Время проверить планы и спокойно разобраться с тем, что тормозит движение вперёд.',
+      waxing_gibbous: 'Подходящий момент довести начатое до результата и не распыляться на лишние задачи.',
+      full_moon: 'Повод подвести промежуточные итоги, заметить свой прогресс и не торопиться с решениями на эмоциях.',
+      waning_gibbous: 'Время поделиться опытом, разобрать накопившиеся дела и оставить место для восстановления.',
+      last_quarter: 'Символический период для уборки лишнего: пересмотри расходы, расписание и незакрытые задачи.',
+      waning_crescent: 'Замедлись и восстановись. Иногда лучший шаг сейчас — подготовиться к следующему циклу.'
+    };
+    const MOON_SIGN_TEXT = {
+      aries: 'Луна в Овне добавляет теме дня решительности: направь энергию в одно конкретное дело.',
+      taurus: 'Луна в Тельце напоминает о комфорте и устойчивости: удели внимание бюджету и простым радостям.',
+      gemini: 'Луна в Близнецах подходит для общения, обмена идеями и коротких полезных дел.',
+      cancer: 'Луна в Раке делает особенно важными дом, близких и эмоциональное восстановление.',
+      leo: 'Луна во Льве предлагает проявить инициативу и не забыть отметить собственные достижения.',
+      virgo: 'Луна в Деве располагает к порядку: проверь детали, календарь и небольшие незавершённые задачи.',
+      libra: 'Луна в Весах напоминает о балансе между работой, отношениями и личным временем.',
+      scorpio: 'Луна в Скорпионе подходит для спокойного разбора сложных вопросов и отказа от лишнего.',
+      sagittarius: 'Луна в Стрельце настраивает на развитие: изучи что-то новое и посмотри на цель шире.',
+      capricorn: 'Луна в Козероге подчёркивает дисциплину: практичный план сегодня полезнее громких обещаний.',
+      aquarius: 'Луна в Водолее помогает взглянуть на привычные задачи иначе и попробовать новый подход.',
+      pisces: 'Луна в Рыбах напоминает о паузе, творчестве и внимании к собственному состоянию.'
+    };
+    const MOON_SIGN_RU = {
+      aries: 'Овне', taurus: 'Тельце', gemini: 'Близнецах', cancer: 'Раке',
+      leo: 'Льве', virgo: 'Деве', libra: 'Весах', scorpio: 'Скорпионе',
+      sagittarius: 'Стрельце', capricorn: 'Козероге', aquarius: 'Водолее', pisces: 'Рыбах'
+    };
+
+    function getLocalDateKey() {
+      const now = new Date();
+      return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    }
+
+    function renderMoonData(data, stale = false) {
+      const phaseKey = String(data?.phase || '').toLowerCase();
+      const signKey = String(data?.moon?.sign || '').toLowerCase();
+      const phaseName = MOON_PHASE_NAMES[phaseKey] || data?.phase_name || 'Лунный ритм';
+      const signName = MOON_SIGN_RU[signKey] || data?.moon?.sign_name || '';
+      const title = signName ? phaseName + ' · Луна в ' + signName : phaseName;
+      const phaseText = MOON_PHASE_TEXT[phaseKey] || 'Наблюдай за своим ритмом и оставь время на важные дела.';
+      const signText = MOON_SIGN_TEXT[signKey] || 'Выбери спокойный темп и удели внимание тому, что действительно важно.';
+      document.getElementById('moonPhaseTitle').textContent = title;
+      document.getElementById('moonHoroscopeText').textContent = phaseText + ' ' + signText;
+      const source = document.getElementById('moonSourceLink');
+      source.textContent = stale ? 'Данные: Fatesight · сохранённая копия' : 'Данные: Fatesight · обновляются ежедневно';
+      source.href = MOON_SOURCE_URL;
+      const illumination = Number(data?.illumination);
+      if (Number.isFinite(illumination)) {
+        const percent = Math.round(Math.max(0, Math.min(1, illumination)) * 100);
+        source.title = 'Освещённость Луны: ' + percent + '%';
+      }
+    }
+
+    async function updateMoonData(force = false) {
+      if (moonRequest) return moonRequest;
+      const today = getLocalDateKey();
+      let cached = null;
+      try { cached = JSON.parse(lsGet(MOON_CACHE_KEY) || 'null'); } catch (e) {}
+      if (!force && cached?.data && cached.date === today && Date.now() - cached.fetchedAt < MOON_CACHE_TTL) {
+        renderMoonData(cached.data);
+        return;
+      }
+      if (cached?.data) renderMoonData(cached.data, cached.date !== today || Date.now() - cached.fetchedAt >= MOON_CACHE_TTL);
+      const nowUtc = new Date();
+      const utcDate = nowUtc.toISOString().slice(0, 10);
+      const utcTime = nowUtc.toISOString().slice(11, 19);
+      const url = 'https://www.fatesight.com/api/v1/moon?date=' + encodeURIComponent(utcDate) + '&time=' + encodeURIComponent(utcTime);
+      moonRequest = (async () => {
+        try {
+          const data = await fetchJson(url, 8000);
+          if (!data || !data.phase || !data.moon || !data.moon.sign) throw new Error('Invalid lunar response');
+          lsSet(MOON_CACHE_KEY, JSON.stringify({ date: today, fetchedAt: Date.now(), data }));
+          renderMoonData(data);
+        } catch (e) {
+          if (!cached?.data) {
+            document.getElementById('moonPhaseTitle').textContent = 'Луна пока недоступна';
+            document.getElementById('moonHoroscopeText').textContent = 'Не удалось получить свежие астрономические данные. Попробуй открыть приложение чуть позже.';
+            const source = document.getElementById('moonSourceLink');
+            source.textContent = 'Источник: Fatesight';
+            source.href = MOON_SOURCE_URL;
+          }
+        } finally {
+          moonRequest = null;
+        }
+      })();
+      return moonRequest;
+    }
 
     function updateDailyContent() {
       const now = new Date();
       const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-      const advice = DAILY_ADVICE[((dayNumber % DAILY_ADVICE.length) + DAILY_ADVICE.length) % DAILY_ADVICE.length];
+      const adviceIndex = ((dayNumber % DAILY_ADVICE.length) + DAILY_ADVICE.length) % DAILY_ADVICE.length;
+      const advice = DAILY_ADVICE[adviceIndex];
       document.getElementById('dailyAdviceTitle').textContent = advice[0];
       document.getElementById('dailyAdviceText').textContent = advice[1];
-
-      const referenceNewMoon = Date.UTC(2000, 0, 6, 18, 14);
-      const synodicMonth = 29.530588853;
-      const age = (((Date.now() - referenceNewMoon) / 86400000) % synodicMonth + synodicMonth) % synodicMonth;
-      const phaseIndex = Math.floor((age / synodicMonth) * 8 + 0.5) % 8;
-      const phase = MOON_PHASES[phaseIndex];
-      document.getElementById('moonPhaseTitle').textContent = phase.icon + " " + phase.name;
-      document.getElementById('moonHoroscopeText').textContent = phase.text;
+      updateMoonData();
     }
 
     function updateCalendarMotivation() {
