@@ -268,6 +268,15 @@
       width: fit-content;
     }
     .daily-insights-grid .moon-source:active { opacity: .7; }
+    .insight-more { display:inline-flex; align-items:center; justify-content:center; gap:5px; align-self:flex-start; margin-top:auto; padding:6px 9px; border:1px solid rgba(255,255,255,.17); border-radius:9px; color:#fff; background:rgba(255,255,255,.075); font:inherit; font-size:10px; font-weight:700; cursor:pointer; flex:0 0 auto; transition:background .2s ease,transform .2s ease,border-color .2s ease; }
+    .insight-more:active { transform:scale(.96); background:rgba(255,255,255,.15); }
+    .insight-more span { font-size:13px; line-height:1; transition:transform .2s ease; }
+    .daily-insights-grid .insight-card.is-expanded { aspect-ratio:auto; min-height:210px; overflow:visible; }
+    .daily-insights-grid .insight-card.is-expanded .insight-copy { display:block; overflow:visible; -webkit-line-clamp:unset; line-clamp:unset; white-space:normal; }
+    .daily-insights-grid .insight-card.is-expanded .insight-more span { transform:rotate(180deg); }
+    .daily-insights-grid .insight-card.is-expanded .insight-more { margin-top:12px; }
+    .daily-insights-grid .insight-card.is-expanded .insight-note { margin-top:8px; }
+    @media (max-width:380px) { .daily-insights-grid .insight-card { padding:11px 9px; } .daily-insights-grid .insight-more { font-size:9px; padding:6px 7px; } }
     .daily-advice-card {
       background: linear-gradient(145deg, rgba(72, 24, 53, .96), rgba(22, 17, 26, .98));
       border-color: rgba(232, 62, 140, .38);
@@ -286,6 +295,11 @@
       .daily-insights-grid .insight-copy { font-size: 10px; -webkit-line-clamp: 4; }
     }
 
+    /* Subtle seasonal finish, keeping the original dark theme. */
+    #screen-main .daily-insights-grid .insight-card::after { content:'✦'; position:absolute; right:12px; top:10px; color:rgba(255,220,158,.58); font-size:10px; pointer-events:none; animation:holidaySparkle 3.2s ease-in-out infinite; }
+    @keyframes holidaySparkle { 0%,100% {opacity:.25;transform:scale(.8) rotate(0)} 50% {opacity:.8;transform:scale(1.15) rotate(35deg)} }
+    .cal-header .holiday-tree { animation:treeSway 4s ease-in-out infinite; }
+    @keyframes treeSway { 0%,100% {transform:rotate(-2deg)} 50% {transform:rotate(2deg)} }
     .screen.active { animation: screenReveal .34s cubic-bezier(.2,.75,.25,1) both; }
     @keyframes screenReveal {
       from { opacity: 0; transform: translateY(9px) scale(.992); }
@@ -415,10 +429,17 @@
       align-items: center;
       margin-bottom: 14px;
     }
-    .cal-header h2 {
-      font-size: 18px;
-      font-weight: 800;
-    }
+    .cal-header h2 { font-size:18px; font-weight:800; }
+    .cal-month-heading { display:inline-flex; align-items:center; gap:7px; min-width:0; }
+    .holiday-tree { position:relative; display:inline-flex; width:30px; height:32px; align-items:center; justify-content:center; transform-origin:50% 90%; filter:drop-shadow(0 2px 5px rgba(39,196,111,.24)); }
+    .holiday-tree .tree-symbol { font-size:23px; line-height:1; z-index:1; }
+    .holiday-tree .tree-light { position:absolute; width:4px; height:4px; border-radius:50%; z-index:2; box-shadow:0 0 5px currentColor,0 0 9px currentColor; animation:treeTwinkle 1.45s ease-in-out infinite alternate; }
+    .holiday-tree .light-one { color:#ff5364; background:currentColor; top:10px; left:10px; }
+    .holiday-tree .light-two { color:#ffd34e; background:currentColor; top:15px; right:8px; animation-delay:.35s; }
+    .holiday-tree .light-three { color:#62e8ff; background:currentColor; bottom:8px; left:9px; animation-delay:.7s; }
+    .holiday-tree .light-four { color:#ff83d1; background:currentColor; bottom:5px; right:7px; animation-delay:1s; }
+    @keyframes treeTwinkle { from {opacity:.38;transform:scale(.72);filter:brightness(.8)} to {opacity:1;transform:scale(1.35);filter:brightness(1.55)} }
+    .holiday-tree.is-hidden { display:none; }
     .cal-nav {
       display: flex;
       gap: 8px;
@@ -747,11 +768,13 @@
           <div class="insight-kicker">✨ Подсказка дня</div>
           <div class="insight-title" id="dailyAdviceTitle">Твой маленький шаг</div>
           <div class="insight-copy" id="dailyAdviceText">Планируй смены и отдых так, чтобы хватало сил на свои цели.</div>
+          <button class="insight-more" type="button" data-insight-target="dailyAdviceText" aria-expanded="false">Читать полностью <span>⌄</span></button>
         </div>
         <div class="insight-card moon-card" id="moonHoroscopeCard">
           <div class="insight-kicker">🌙 Лунный гороскоп</div>
           <div class="insight-title" id="moonPhaseTitle">Лунный ритм</div>
           <div class="insight-copy" id="moonHoroscopeText">Загружаем актуальные данные Луны…</div>
+          <button class="insight-more" type="button" data-insight-target="moonHoroscopeText" aria-expanded="false">Читать полностью <span>⌄</span></button>
           <a class="insight-note moon-source" id="moonSourceLink" href="https://www.fatesight.com/developers" target="_blank" rel="noopener">Данные: Fatesight · развлекательный прогноз</a>
         </div>
       </div>
@@ -810,7 +833,12 @@
 
     <div id="screen-calendar" class="screen">
       <div class="cal-header">
-        <h2 id="calMonthTitle">—</h2>
+        <div class="cal-month-heading">
+          <h2 id="calMonthTitle">—</h2>
+          <span class="holiday-tree" id="holidayTree" aria-label="Новогодняя ёлочка" role="img">
+            <span class="tree-symbol">🎄</span><i class="tree-light light-one"></i><i class="tree-light light-two"></i><i class="tree-light light-three"></i><i class="tree-light light-four"></i>
+          </span>
+        </div>
         <div class="cal-nav">
           <button id="prevMonth">‹</button>
           <button id="nextMonth">›</button>
@@ -1433,6 +1461,17 @@
       updateMoonData();
     }
 
+    function setupInsightExpanders() {
+      document.querySelectorAll('.insight-more[data-insight-target]').forEach(button => {
+        button.addEventListener('click', () => {
+          const card = button.closest('.insight-card');
+          const expanded = card.classList.toggle('is-expanded');
+          button.setAttribute('aria-expanded', String(expanded));
+          button.innerHTML = expanded ? 'Свернуть <span>⌄</span>' : 'Читать полностью <span>⌄</span>';
+        });
+      });
+    }
+
     function updateCalendarMotivation() {
       const now = new Date();
       const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
@@ -1669,6 +1708,8 @@
       updateCalendarMotivation();
       const { y, m } = currentView;
       document.getElementById('calMonthTitle').textContent = `${MONTH_NAMES[m]} ${y}`;
+      const tree = document.getElementById('holidayTree');
+      if (tree) tree.classList.toggle('is-hidden', !(m === 11 || m === 0));
 
       const grid = document.getElementById('calGrid');
       grid.innerHTML = '';
@@ -2136,6 +2177,7 @@
 
     async function init() {
       load();
+      setupInsightExpanders();
       loadCachedRates();
       refreshRates();
       await syncOnStart();
