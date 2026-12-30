@@ -1,0 +1,29 @@
+name: Shifts regression tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test tests/workspace.test.cjs
+      - run: python -m pip install playwright==1.51.0
+      - name: Run browser integration
+        run: |
+          if command -v google-chrome >/dev/null; then
+            CHROMIUM_PATH="$(command -v google-chrome)" python tests/browser_test.py
+          else
+            python -m playwright install --with-deps chromium
+            python tests/browser_test.py
+          fi
+      - run: python -m compileall -q bot

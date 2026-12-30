@@ -1,0 +1,50 @@
+/* Shifts 2.0: compact product dashboard, no new media dependencies. */
+:root{--bg:#0b0d13;--card:rgba(22,25,36,.96);--card-border:#303449;--text:#f1f3ff;--muted:#a9afc5;--pink:#917aff;--pink-soft:rgba(145,122,255,.22);--accent:#dcd4ff}
+body{background:#0b0d13; color:var(--text)}
+.bg{background:radial-gradient(ellipse at 85% 0%,#24264d 0%,#0b0d13 46%)}
+.bg::after{background:none}body.cal-mode .bg::after{background:none}
+.screen{width:100%;max-width:760px;align-self:center;padding:16px 16px calc(105px + env(safe-area-inset-bottom,0px))}
+.header-main{text-align:left;margin-bottom:12px}
+.header-main h1{font-size:25px;letter-spacing:-.7px;overflow-wrap:anywhere}
+.brandline{font-size:10px;font-weight:800;letter-spacing:2px;color:#b9aaff;margin-bottom:8px}
+.sync-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px;width:100%;margin:12px auto 0;padding:0 16px}
+.sync-label{font-size:11px;color:var(--muted);line-height:1.35}
+.sync-label[data-status="ok"]{color:#8ce4bf}.sync-label[data-status="warn"]{color:#ffcf80}
+.tiny-btn{background:#222539;border:1px solid #393d56;color:var(--text);border-radius:11px;padding:8px 11px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.hero2{position:relative;overflow:hidden;padding:20px;border-radius:24px;border:1px solid #6b62b1;background:linear-gradient(145deg,#292547,#1a1b30 62%,#242b48);margin-bottom:12px}
+.hero2::after{content:"";position:absolute;pointer-events:none;width:200px;height:200px;border-radius:50%;border:28px solid rgba(164,145,255,.09);right:-60px;top:-95px}
+.hero2 .kicker{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#bcb5e3;font-weight:800}
+.hero2 strong{display:block;font-size:clamp(28px,8vw,42px);letter-spacing:-1.6px;overflow-wrap:anywhere;margin:7px 0}
+.hero2 small{color:#c3bddc;font-size:11px;line-height:1.4}
+.hero-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.hero-metrics>div{background:rgba(9,10,20,.25);border:1px solid #504b74;border-radius:13px;padding:10px;min-width:0}
+.hero-metrics b{display:block;font-size:17px;margin-top:5px;overflow-wrap:anywhere}
+.quick2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.quick2 button{min-width:0;white-space:normal;min-height:62px;background:#1b1e2b;color:var(--text);border:1px solid #34384c;border-radius:15px;font-size:12px;font-weight:700;padding:10px 6px}
+.quick2 b{display:block;font-size:19px;margin-bottom:4px}
+.panel2{background:var(--card);border:1px solid var(--card-border);border-radius:18px;padding:14px;margin-bottom:12px}
+.panel2 h3{font-size:16px;margin-bottom:10px}
+.panel2 label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
+.panel2 p{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0}
+.panel2 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.panel2 .two-col>*{min-width:0}
+.next2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.next2 strong{display:block;font-size:16px;margin-top:5px}
+.next2 small{color:var(--muted);font-size:11px}
+.daily-insights-grid .insight-card{aspect-ratio:auto;min-height:180px;background:#1d2030;border-color:#34364f;backdrop-filter:none}
+.daily-insights-grid .moon-card{background:#24243a}
+#screen-main .daily-insights-grid .insight-card::after,.cal-header .holiday-tree,.holiday-tree .tree-light{animation:none}
+.stat-card,.goal-panel,.budget-card,.insight-card{backdrop-filter:none}
+.btn-primary,.btn-sm{background:linear-gradient(135deg,#8266ed,#5948b4)}
+.cal-day{position:relative;min-width:0}
+.cal-day .day-hours{display:block;font-size:9px;line-height:1.1;color:inherit;opacity:.85}
+.cal-day:focus-visible,button:focus-visible{outline:2px solid #b9aaff;outline-offset:2px}
+.bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#151824;border-top:1px solid #34384c;backdrop-filter:none}
+.nav-item{font-size:10px;color:#aab0c9}.nav-item.active{color:#c1b2ff}
+.nav-item span.icon{font-size:20px}
+.safety-actions{display:grid;gap:8px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+@media(min-width:600px){.hero2 strong{font-size:42px}.stats-grid{display:grid;grid-template-columns:1fr 1fr}.stats-grid>*{min-width:0}.stats-grid .mini-stats{margin-top:0}}
+button.cal-day{flex-direction:column;gap:2px;color:var(--text);padding:2px}
+button.cal-day.has-hours::after{display:none}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Смены</title>
+  <title>Shifts 2.0 · Смены</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -735,11 +735,14 @@
     .nav-item { min-width:0; padding-left:2px; padding-right:2px; font-size:10px; }
     .nav-item span.icon { font-size:18px; }
   </style>
+  <link rel="stylesheet" href="./workspace.css?v=2">
+  <script src="./workspace.js?v=2"></script>
 </head>
 <body>
   <div class="bg"></div>
 
   <div class="app">
+    <div class="sync-strip"><span class="sync-label" id="syncLabel" role="status">Проверяем сохранение…</span><button class="tiny-btn" id="dataCenterBtn" disabled>Данные</button></div>
     <div id="screen-welcome" class="screen">
       <div class="welcome-card">
         <h1>Как тебя зовут?</h1>
@@ -759,8 +762,31 @@
 
     <div id="screen-main" class="screen">
       <div class="header-main">
-        <h1 id="mainGreeting">Главная</h1>
+        <div class="brandline">SHIFTS / 2.0</div><h1 id="mainGreeting">Главная</h1>
         <div class="month-label" id="currentMonthLabel">—</div>
+      </div>
+
+      <div class="hero2">
+        <div class="kicker">Зарплата по внесённым сменам до сегодня</div>
+        <strong id="actualNet">0 PLN</strong>
+        <small>После указанных вычетов · без неподтверждённых будущих смен</small>
+        <div class="hero-metrics">
+          <div><small>План месяца, нетто*</small><b id="plannedNet">0 PLN</b></div>
+          <div><small>Часы до сегодня</small><b id="actualHours">0 ч</b></div>
+        </div>
+        <small>*По твоим ставкам и вычетам, не официальный расчёт налогов.</small>
+      </div>
+      <div class="quick2">
+        <button id="quickToday"><b>＋</b>Смена сегодня</button>
+        <button id="quickPlan"><b>▦</b>График</button>
+        <button id="quickExpense"><b>−</b>Расход</button>
+      </div>
+      <div class="panel2 next2"><div><small>Следующая смена в календаре</small><strong id="nextShift">Не запланирована</strong></div><button class="tiny-btn" id="quickCalendar">Календарь ›</button></div>
+      <div class="panel2">
+        <h3>Цель по заработку</h3>
+        <div id="earnTargetText" class="insight-copy">Укажи цель на выбранный месяц.</div>
+        <div class="goal-progress"><span id="earnTargetBar"></span></div>
+        <div class="stat-row"><input class="stat-input" id="earnTargetInput" type="number" min="0" step="1" placeholder="Цель, PLN" aria-label="Цель заработка"><button class="btn-sm" id="earnTargetSave">Сохранить</button></div>
       </div>
 
       <div class="daily-insights-grid">
@@ -781,7 +807,7 @@
 
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="label">Заработано</div>
+          <div class="label">Начислено по календарю</div>
           <div class="value pink" id="earnedValue">0 PLN</div>
         </div>
 
@@ -804,7 +830,7 @@
         </div>
 
         <div class="stat-card">
-          <div class="label">Итого</div>
+          <div class="label">Итого по календарю</div>
           <div class="value" id="totalValue">0 PLN</div>
           <div class="conv" id="totalConv"></div>
         </div>
@@ -858,6 +884,12 @@
       </div>
 
       <div class="cal-grid" id="calGrid"></div>
+      <div class="panel2"><h3>Планировщик графика</h3><p>Заполни только пустые дни. Существующие смены, часы, бонусы и ставки не изменятся.</p>
+        <div class="two-col"><div><label for="planStart">Первый рабочий день</label><input id="planStart" class="budget-input" type="date"></div><div><label for="planPattern">График</label><select class="budget-input" id="planPattern"><option>2/2</option><option>4/2</option><option>5/2</option><option>3/3</option></select></div></div>
+        <div class="two-col"><div><label for="planHours">Часов за смену</label><input class="budget-input" id="planHours" type="number" min=".5" max="24" step=".5" value="10"></div><div><label for="planType">Тип смены</label><select id="planType" class="budget-input"><option value="day">Дневная</option><option value="night">Ночная</option></select></div></div>
+        <label for="planCount">Период (дней)</label><select class="budget-input" id="planCount"><option>14</option><option selected>31</option><option>60</option><option>92</option></select>
+        <p id="planPreview" aria-live="polite"></p><button class="btn btn-primary" id="applyPlan">Добавить график</button>
+      </div>
 
       <div class="cal-actions">
         <button class="btn btn-primary" id="saveTypeBtn">Сохранить</button>
@@ -972,7 +1004,25 @@
       <div class="insight-note">Лига рассчитывается только по твоим данным на этом устройстве/в твоём аккаунте. Общего онлайн-рейтинга и публикации заработка нет.</div>
     </div>
 
-        <div class="bottom-nav" id="bottomNav" style="display:none;">
+    <div id="screen-more" class="screen">
+      <div class="cal-header"><h2>Ещё</h2></div>
+      <div class="panel2 safety-actions">
+        <h3>Работа и прогресс</h3>
+        <button class="btn btn-secondary" id="openLeague">🏅 Моя лига</button>
+        <button class="btn btn-secondary" id="openExtras">➕ Доп. смены</button>
+        <button class="btn btn-secondary" id="openUrlop">🔗 Урлоп</button>
+      </div>
+      <div class="panel2 safety-actions">
+        <h3>Твои данные</h3>
+        <p>История хранится в прежнем формате. Экспорт содержит личные данные — не пересылай его посторонним.</p>
+        <button class="btn btn-secondary" id="exportJson">Скачать полную копию JSON</button>
+        <button class="btn btn-secondary" id="exportCsv">Скачать смены выбранного месяца CSV</button>
+        <button class="btn btn-secondary" id="retrySync">Проверить синхронизацию</button>
+        <p id="syncHelp"></p>
+        <button class="btn btn-secondary" id="exportConflict" hidden>Скачать обе версии для восстановления</button>
+      </div>
+    </div>
+    <div class="bottom-nav" id="bottomNav" style="display:none;">
       <button class="nav-item active" data-screen="main">
         <span class="icon">🏠</span>
         Главная
@@ -989,24 +1039,14 @@
         <span class="icon">📊</span>
         Аналитика
       </button>
-      <button class="nav-item" data-screen="league">
-        <span class="icon">🏅</span>
-        Лига
-      </button>
-      <button class="nav-item" data-screen="extras">
-        <span class="icon">➕</span>
-        Доп. смены
-      </button>
-      <button class="nav-item" data-screen="urlop">
-        <span class="icon">🔗</span>
-        Урлоп
-      </button>
+      <button class="nav-item" data-screen="more"><span class="icon">☰</span>Ещё</button>
     </div>
   </div>
 
   <div class="modal-overlay" id="dayModal">
     <div class="modal">
       <h3 id="dayModalTitle">Редактор дня</h3>
+      <label for="editType" class="insight-note">Тип смены</label><select class="budget-input" id="editType"><option value="">Не указан</option><option value="day">Дневная</option><option value="night">Ночная</option><option value="extra">Доп. смена</option><option value="off">Выходной</option></select>
       <div class="hours-btns">
         <button data-h="8">+8ч</button>
         <button data-h="10">+10ч</button>
@@ -1043,17 +1083,15 @@
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
-      tg.ready();
-      tg.expand();
-      tg.setHeaderColor('#0a0a0a');
-      tg.setBackgroundColor('#0a0a0a');
-      tg.enableClosingConfirmation();
+      for (const [method, ...args] of [['ready'],['expand'],['setHeaderColor','#0b0d13'],['setBackgroundColor','#0b0d13'],['enableClosingConfirmation']]) {
+        try { tg[method]?.(...args); } catch (_) {}
+      }
     }
 
     const userId = tg?.initDataUnsafe?.user?.id || 'local_dev';
     const STORAGE_KEY = `shifts_v1_${userId}`;
 
-    let state = {
+    const defaults = () => ({
       name: '',
       rate: 0,
       deductions: {},
@@ -1062,7 +1100,9 @@
       budgetEntries: [],
       budgetLimits: {},
       savingsGoal: null,
-    };
+      earnTargets: {},
+    });
+    let state = defaults();
 
     let currentView = { y: new Date().getFullYear(), m: new Date().getMonth() };
     let selectedType = null;
@@ -1070,12 +1110,13 @@
     let editingDate = null;
     let selectedHoursBtn = null;
 
+    let localLoaded = false;
     function load() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          state = { ...state, ...parsed };
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) { state = { ...state, ...parsed }; localLoaded = true; }
         }
       } catch (e) {}
       if (!state.selectedMonth) {
@@ -1088,6 +1129,9 @@
     // Адрес API приходит от бота в ?api=... и запоминается.
     const API_KEY = 'shifts_api_url';
     const DIRTY_KEY = STORAGE_KEY + '_dirty';
+    const BASE_KEY = STORAGE_KEY + '_sync_base_v2';
+    const BACKUP_KEY = STORAGE_KEY + '_before_v2';
+    const MERGE_BACKUP_KEY = STORAGE_KEY + '_before_merge_v2';
     const API_BASE = (() => {
       try {
         const fromUrl = new URLSearchParams(location.search).get('api');
@@ -1123,80 +1167,129 @@
       }
     }
 
-    let saveSeq = 0;
-    let pushing = false;
-    let pushAgain = false;
-
+    let saveSeq = 0, pushing = false, pushAgain = false, pending = false;
+    let syncBase; // undefined = no verified baseline, null = verified empty account
+    let conflictRemote, localWriteFailed = false;
+    const W = window.ShiftsWorkspace;
+    function parseStored(key) { try { const raw=lsGet(key); return raw===null ? undefined : JSON.parse(raw); } catch (_) { return undefined; } }
+    function writeLocal(key,value) {
+      try { localStorage.setItem(key,JSON.stringify(value)); return true; }
+      catch (_) { return false; }
+    }
+    function withDefaults(data) {
+      const result={...defaults(),...data};
+      if (!result.selectedMonth) { const now=new Date();result.selectedMonth={y:now.getFullYear(),m:now.getMonth()}; }
+      return result;
+    }
+    function status(message,tone='') {
+      const label=document.getElementById('syncLabel');
+      label.textContent=message; label.dataset.status=tone;
+      document.getElementById('syncHelp').textContent=message;
+      document.getElementById('exportConflict').hidden=conflictRemote===undefined;
+    }
+    function storeBase(value) { syncBase=JSON.parse(JSON.stringify(value)); writeLocal(BASE_KEY,syncBase); }
+    function markConflict(remote) {
+      conflictRemote=remote;
+      serverReady=false;
+      status('Разные версии данных. Облачная запись остановлена; скачай обе копии.','warn');
+    }
+    function validRemote(value) {
+      if(value!==null && (!value||typeof value!=='object'||Array.isArray(value))) throw Error('Invalid server data');
+      return value;
+    }
+    function reconcile(remote,local) {
+      if (remote!==null && W.equal(withDefaults(remote),local)) return {value:local,conflicts:[]};
+      if (syncBase===undefined) {
+        if(remote===null) return {value:local,conflicts:[]};
+        return {conflicts:['Нет общей версии']};
+      }
+      if(remote===null && syncBase!==null) return {conflicts:['Исчезла серверная копия']};
+      const base=syncBase===null?null:withDefaults(syncBase);
+      const normalized=remote===null?null:withDefaults(remote);
+      return W.merge(base,local,normalized);
+    }
     async function pushToServer() {
-      if (!syncEnabled || !serverReady) return;
-      if (pushing) { pushAgain = true; return; }
-      pushing = true;
+      if (!syncEnabled || conflictRemote!==undefined) return;
+      if (pushing) { pushAgain=true; return; }
+      if (!pending && lsGet(DIRTY_KEY)!=='1') return;
+      pushing=true;
+      status('Синхронизация…');
       try {
         do {
-          pushAgain = false;
-          const mySeq = saveSeq;
-          const body = { data: state };
-          const keep = JSON.stringify(body).length < 60000;
-          await apiFetch('PUT', body, 6000, keep);
-          // пометку «не отправлено» снимаем, только если за время отправки ничего не менялось
-          if (mySeq === saveSeq) lsDel(DIRTY_KEY);
-        } while (pushAgain);
-      } catch (e) {
-        // останется пометка dirty — отправим при следующем сохранении или запуске
-      } finally {
-        pushing = false;
-      }
-    }
-
-    function schedulePush() {
-      if (!syncEnabled) return;
-      clearTimeout(pushTimer);
-      pushTimer = setTimeout(pushToServer, 500);
-    }
-
-    // Возвращает true, если связь с сервером есть.
-    async function syncOnStart() {
-      if (!syncEnabled) return false;
-      try {
-        const res = await apiFetch('GET', null, 4000);
-        const server = res.data;
-        const hasLocal = !!(state.name || Object.keys(state.days || {}).length || state.rate);
-        const dirty = lsGet(DIRTY_KEY) === '1';
-        serverReady = true;
-        if (server && !dirty) {
-          state = { ...state, ...server };
-          if (!state.selectedMonth) {
-            const now = new Date();
-            state.selectedMonth = { y: now.getFullYear(), m: now.getMonth() };
+          pushAgain=false;
+          const remote=validRemote((await apiFetch('GET',null)).data);
+          const mySeq=saveSeq;
+          const result=reconcile(remote,state);
+          if(result.conflicts.length){markConflict(remote);return;}
+          if(!result.value || typeof result.value!=='object') {markConflict(remote);return;}
+          if(!W.equal(state,result.value)){
+            // Keep the original local snapshot before applying remote changes.
+            if(!writeLocal(MERGE_BACKUP_KEY,state)){status('Нет места для резервной копии. Запись остановлена.','warn');return;}
+            state=withDefaults(result.value); writeLocal(STORAGE_KEY,state);
+            if(document.querySelector('.screen.active')?.id==='screen-main') updateMainUI();
           }
-          lsSet(STORAGE_KEY, JSON.stringify(state));
-        } else if (hasLocal) {
-          // на сервере пусто (первый запуск с базой) или локальные правки новее — отправляем свои данные
-          await apiFetch('PUT', { data: state });
-          lsDel(DIRTY_KEY);
-        }
-        return true;
-      } catch (e) {
-        return false;
-      }
+          const snapshot=JSON.parse(JSON.stringify(state));
+          await apiFetch('PUT',{data:snapshot},6000,JSON.stringify(snapshot).length<60000);
+          storeBase(snapshot);serverReady=true;
+          if(mySeq===saveSeq){pending=false;lsDel(DIRTY_KEY);}
+          else pushAgain=true;
+        } while(pushAgain);
+        status('Сохранено в облаке','ok');
+      } catch (_) { status('Нет связи. Изменения '+(localWriteFailed?'в памяти — скачай копию':'сохранены на устройстве')+'.','warn'); }
+      finally { pushing=false; }
     }
-
+    function schedulePush() {
+      if(!syncEnabled||conflictRemote!==undefined)return;
+      clearTimeout(pushTimer);pushTimer=setTimeout(pushToServer,600);
+    }
+    async function syncOnStart() {
+      if(localLoaded && lsGet(BACKUP_KEY)===null && !writeLocal(BACKUP_KEY,state)){status('Не удалось создать резервную копию. Облачная запись остановлена.','warn');markConflict(null);return false;}
+      syncBase=parseStored(BASE_KEY);
+      pending=lsGet(DIRTY_KEY)==='1';
+      if(!syncEnabled){status('Локальный режим · облако не подключено','warn');return false;}
+      try{
+        const remote=validRemote((await apiFetch('GET',null,5000)).data);
+        if(pending){
+          if(!localLoaded){markConflict(remote);return false;}
+          const result=reconcile(remote,state);
+          if(result.conflicts.length){markConflict(remote);return false;}
+          // Retain original local snapshot before merging.
+          if(!W.equal(state,result.value)&&!writeLocal(MERGE_BACKUP_KEY,state)){status('Не удалось создать локальную копию','warn');return false;}
+          state=withDefaults(result.value);writeLocal(STORAGE_KEY,state);
+          storeBase(remote);serverReady=true;await pushToServer();
+        }else if(remote!==null){
+          // Preserve a legacy or different local cache before any server replacement.
+          if(localLoaded&&!W.equal(state,withDefaults(remote))&&!writeLocal(MERGE_BACKUP_KEY,state)){
+            markConflict(remote);return false;
+          }
+          state=withDefaults(remote);localLoaded=true;storeBase(remote);serverReady=true;
+          localWriteFailed=!writeLocal(STORAGE_KEY,state);
+          status(localWriteFailed?'Облако доступно, локальная память заполнена':'Сохранено в облаке',localWriteFailed?'warn':'ok');
+        }else if(localLoaded){
+          // On a migrated/empty server, recover the local account only if no prior
+          // cloud snapshot is known. An unexpected disappearance needs review.
+          if(syncBase!==undefined&&syncBase!==null){markConflict(remote);return false;}
+          storeBase(null);serverReady=true;pending=true;lsSet(DIRTY_KEY,'1');await pushToServer();
+        }else{storeBase(null);serverReady=true;status('Облако подключено','ok');}
+        return true;
+      }catch(_){status('Нет связи с облаком. Локальные данные доступны.','warn');return false;}
+    }
     function save() {
       saveSeq++;
-      lsSet(STORAGE_KEY, JSON.stringify(state));
-      if (syncEnabled) {
-        lsSet(DIRTY_KEY, '1');
-        schedulePush();
-      }
+      localWriteFailed=!writeLocal(STORAGE_KEY,state);
+      localLoaded=true;
+      if(syncEnabled){
+        pending=true;lsSet(DIRTY_KEY,'1');
+        if(conflictRemote===undefined){
+          status(localWriteFailed?'Нет места на устройстве; синхронизация…':'Сохранено локально · ожидает облака',localWriteFailed?'warn':'');
+          schedulePush();
+        }
+      }else status(localWriteFailed?'Нет места на устройстве. Скачай копию.':'Сохранено на устройстве · без облака',localWriteFailed?'warn':'ok');
     }
-
-    function flushIfDirty() {
-      if (lsGet(DIRTY_KEY) === '1') { clearTimeout(pushTimer); pushToServer(); }
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flushIfDirty();
-    });
-    window.addEventListener('pagehide', flushIfDirty);
+    function flushIfDirty(){if(pending||lsGet(DIRTY_KEY)==='1'){clearTimeout(pushTimer);pushToServer();}}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushIfDirty();});
+    window.addEventListener('pagehide',flushIfDirty);
+    window.addEventListener('online',flushIfDirty);
 
     // ---------- Currency rates (PLN -> EUR, MDL) ----------
     const RATES_KEY = 'shifts_rates_v1';
@@ -1591,6 +1684,7 @@
           del.textContent = '✕';
           del.setAttribute('aria-label','Удалить операцию');
           del.addEventListener('click', () => {
+            if(!confirm('Удалить эту операцию?'))return;
             state.budgetEntries = state.budgetEntries.filter(e => e.id !== entry.id);
             save();
             renderBudget();
@@ -1647,10 +1741,11 @@
 
     document.getElementById('budgetPrevMonth').addEventListener('click', () => shiftBudgetMonth(-1));
     document.getElementById('budgetNextMonth').addEventListener('click', () => shiftBudgetMonth(1));
-    document.getElementById('budgetDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('budgetDate').value = getLocalDateKey();
 
     function updateMainUI() {
       updateDailyContent();
+      renderWorkspace();
       const c = calcMonth();
       const { y, m } = state.selectedMonth;
 
@@ -1686,12 +1781,13 @@
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
 
+      window.scrollTo(0,0);
       document.body.classList.toggle('cal-mode', id === 'screen-calendar');
 
       const nav = document.getElementById('bottomNav');
       const navScreens = {
         'screen-main':'main', 'screen-calendar':'calendar', 'screen-budget':'budget',
-        'screen-analytics':'analytics', 'screen-league':'league'
+        'screen-analytics':'analytics', 'screen-league':'more', 'screen-more':'more'
       };
       if (navScreens[id]) {
         nav.style.display = 'flex';
@@ -1738,9 +1834,11 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const key = dateKey(y, m, d);
         const dayData = state.days[key] || {};
-        const el = document.createElement('div');
-        el.className = 'cal-day';
+        const el = document.createElement('button');
+        el.type='button'; el.className = 'cal-day';
         el.textContent = d;
+        if(Number(dayData.hours)>0){const hours=document.createElement('small');hours.className='day-hours';hours.textContent=dayData.hours+'ч';el.appendChild(hours);}
+        el.setAttribute('aria-label',key+(dayData.hours?' · '+dayData.hours+' ч':''));
         el.dataset.date = key;
 
         if (dayData.type) el.classList.add(`type-${dayData.type}`);
@@ -1770,6 +1868,7 @@
 
       editingDate = key;
       const data = state.days[key] || { hours: 0, bonus: 0 };
+      document.getElementById('editType').value=data.type||'';
       document.getElementById('dayModalTitle').textContent = key;
       document.getElementById('customHours').value = data.hours || '';
       document.getElementById('bonusInput').value = data.bonus || '';
@@ -1835,6 +1934,7 @@
         return;
       }
       if (selectedType === 'clear' || !selectedType) {
+        if(!confirm('Удалить выбранные записи вместе с часами и бонусами?'))return;
         selectedDays.forEach(key => {
           delete state.days[key];
         });
@@ -1864,11 +1964,14 @@
 
     document.getElementById('saveDayBtn').addEventListener('click', () => {
       if (!editingDate) return;
-      const hours = Number(document.getElementById('customHours').value) || 0;
-      const bonus = Number(document.getElementById('bonusInput').value) || 0;
+      const hours = Number(document.getElementById('customHours').value || 0);
+      const bonus = Number(document.getElementById('bonusInput').value || 0);
+      const rawRate=document.getElementById('dayRateInput').value.trim();
+      if(!Number.isFinite(hours)||hours<0||hours>24||!Number.isFinite(bonus)||bonus<0||(rawRate!==''&&(!Number.isFinite(Number(rawRate))||Number(rawRate)<0))){alert('Проверь часы (0–24), бонус и ставку.');return;}
       if (!state.days[editingDate]) {
         state.days[editingDate] = { type: null, hours: 0, bonus: 0 };
       }
+      state.days[editingDate].type=document.getElementById('editType').value||null;
       state.days[editingDate].hours = hours;
       state.days[editingDate].bonus = bonus;
       const rateRaw = document.getElementById('dayRateInput').value.trim();
@@ -1906,7 +2009,7 @@
     document.getElementById('saveRateBtn').addEventListener('click', () => {
       const raw = document.getElementById('rateInput').value.trim();
       const val = Number(raw);
-      if (raw === '' || isNaN(val) || val < 0) return;
+      if (raw === '' || !Number.isFinite(val) || val < 0) return;
       state.rate = val;
       document.getElementById('rateInput').value = '';
       save();
@@ -1917,7 +2020,7 @@
     document.getElementById('saveDeductBtn').addEventListener('click', () => {
       const raw = document.getElementById('deductInput').value.trim();
       const val = Number(raw);
-      if (raw === '' || isNaN(val) || val < 0) return;
+      if (raw === '' || !Number.isFinite(val) || val < 0) return;
       const key = monthKey(state.selectedMonth.y, state.selectedMonth.m);
       state.deductions[key] = val;
       document.getElementById('deductInput').value = '';
@@ -2136,15 +2239,15 @@
           updateMainUI();
           refreshRates();
         } else if (screen === 'calendar') {
-          currentView = { ...state.selectedMonth };
-          showScreen('screen-calendar');
-          renderCalendar();
+          openCalendar();
         } else if (screen === 'budget') {
           showScreen('screen-budget');
           renderBudget();
         } else if (screen === 'analytics') {
           showScreen('screen-analytics');
           renderAnalytics();
+        } else if (screen === 'more') {
+          showScreen('screen-more');
         } else if (screen === 'league') {
           showScreen('screen-league');
           renderLeague();
@@ -2175,17 +2278,79 @@
       updateMainUI();
     });
 
+    // ---------- Shifts Workspace 2.0 ----------
+    const byId=id=>document.getElementById(id);
+    function renderWorkspace(){
+      const {y,m}=state.selectedMonth, prefix=monthKey(y,m), today=getLocalDateKey();
+      const f=W.month(state,prefix,today);
+      byId('actualNet').textContent=formatMoney(f.earnedNet)+' PLN';
+      byId('plannedNet').textContent=formatMoney(f.plannedNet)+' PLN';
+      byId('actualHours').textContent=formatMoney(f.actualHours)+' ч';
+      const next=Object.entries(state.days||{}).filter(([key,d])=>key>=today&&d&&(d.type==='day'||d.type==='night'||d.type==='extra')).sort(([a],[b])=>a.localeCompare(b))[0];
+      byId('nextShift').textContent=next?next[0]+' · '+({day:'Дневная',night:'Ночная',extra:'Доп. смена'}[next[1].type])+(next[1].hours?' · '+next[1].hours+' ч':''):'Не запланирована';
+      const goal=Number(state.earnTargets?.[prefix])||0;
+      byId('earnTargetInput').value=goal||'';
+      byId('earnTargetBar').style.width=(goal?Math.max(0,Math.min(100,f.earnedNet/goal*100)):0)+'%';
+      byId('earnTargetText').textContent=goal?formatMoney(f.earnedNet)+' / '+formatMoney(goal)+' PLN · осталось '+formatMoney(Math.max(0,goal-f.earnedNet))+' PLN':'Укажи цель на выбранный месяц.';
+    }
+    byId('earnTargetSave').onclick=()=>{
+      const v=Number(byId('earnTargetInput').value);
+      if(!Number.isFinite(v)||v<0)return;
+      state.earnTargets=state.earnTargets||{};
+      state.earnTargets[monthKey(state.selectedMonth.y,state.selectedMonth.m)]=v;save();renderWorkspace();
+    };
+    function openCalendar(today=false){
+      if(today){const d=new Date();currentView={y:d.getFullYear(),m:d.getMonth()};}
+      else currentView={...state.selectedMonth};
+      selectedType=null;selectedDays.clear();
+      document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active-day','active-night','active-off','active-extra'));
+      showScreen('screen-calendar');renderCalendar();previewPlan();
+    }
+    byId('quickCalendar').onclick=()=>openCalendar();
+    byId('quickToday').onclick=()=>{openCalendar(true);onDayClick(getLocalDateKey(),null);};
+    byId('quickPlan').onclick=()=>{openCalendar();byId('planStart').scrollIntoView({block:'center',behavior:'smooth'});};
+    byId('quickExpense').onclick=()=>{showScreen('screen-budget');renderBudget();byId('budgetAmount').scrollIntoView({block:'center',behavior:'smooth'});byId('budgetAmount').focus();};
+    byId('planStart').value=getLocalDateKey();
+    function makePlan(){return W.plan(state.days,{start:byId('planStart').value,pattern:byId('planPattern').value,hours:Number(byId('planHours').value),type:byId('planType').value,count:Number(byId('planCount').value)});}
+    function previewPlan(){
+      try{const p=makePlan();byId('planPreview').textContent='Новых смен: '+p.shifts+' · выходных: '+(p.additions.length-p.shifts)+' · существующих дней пропущено: '+p.skipped;byId('applyPlan').disabled=!p.additions.length;}
+      catch(e){byId('planPreview').textContent=e.message;byId('applyPlan').disabled=true;}
+    }
+    ['planStart','planPattern','planHours','planType','planCount'].forEach(id=>byId(id).addEventListener('input',previewPlan));
+    byId('applyPlan').onclick=()=>{
+      const p=makePlan();if(!p.additions.length||!confirm('Добавить '+p.additions.length+' новых дней, не меняя существующие?'))return;
+      p.additions.forEach(([key,day])=>{if(!Object.prototype.hasOwnProperty.call(state.days,key))state.days[key]=day;});
+      save();renderCalendar();previewPlan();updateMainUI();
+    };
+    function download(name,data,mime){
+      const url=URL.createObjectURL(new Blob([data],{type:mime}));
+      const link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+    byId('exportJson').onclick=()=>download('shifts-backup-'+getLocalDateKey()+'.json',JSON.stringify({data:state,previousLocal:parseStored(BACKUP_KEY),beforeMerge:parseStored(MERGE_BACKUP_KEY)},null,2),'application/json');
+    byId('exportCsv').onclick=()=>{const prefix=monthKey(state.selectedMonth.y,state.selectedMonth.m);download('shifts-'+prefix+'.csv',W.csv(state,prefix),'text/csv;charset=utf-8');};
+    byId('exportConflict').onclick=()=>download('shifts-conflict-'+getLocalDateKey()+'.json',JSON.stringify({local:state,server:conflictRemote,baseline:syncBase,previousLocal:parseStored(BACKUP_KEY),beforeMerge:parseStored(MERGE_BACKUP_KEY)},null,2),'application/json');
+    byId('retrySync').onclick=async()=>{
+      if(conflictRemote!==undefined){status('Разные версии данных. Скачай обе копии; автоматическая перезапись отключена.','warn');return;}
+      if(pending) await pushToServer();else await syncOnStart();
+    };
+    byId('dataCenterBtn').onclick=()=>showScreen('screen-more');
+    byId('openLeague').onclick=()=>{showScreen('screen-league');renderLeague();};
+    byId('openExtras').onclick=()=>{const url='https://script.google.com/macros/s/AKfycbxOKdlylRGO1TWcUZ-I02kNnI_XuqMdaIl7M1lMZWImzstcUteFLsqi28OF07Me2vn-8Q/exec';if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank','noopener');};
+    byId('openUrlop').onclick=()=>{const url='https://script.google.com/macros/s/AKfycbxx46cAq8SH7zh-aqAule9hb5AxYQlAd139D1jy39ocITanZF8eHfpfmelQdxiRUZA/exec';if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank','noopener');};
+
     async function init() {
       load();
       setupInsightExpanders();
       loadCachedRates();
       refreshRates();
       await syncOnStart();
+      byId('dataCenterBtn').disabled=false;
       if (!state.name) {
         showScreen('screen-welcome');
       } else {
         document.getElementById('helloName').textContent = state.name;
-        showScreen('screen-hello');
+        showScreen('screen-main');
+        updateMainUI();
       }
     }
     init();
