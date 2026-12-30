@@ -1187,7 +1187,7 @@
       document.getElementById('syncHelp').textContent=message;
       document.getElementById('exportConflict').hidden=conflictRemote===undefined;
     }
-    function storeBase(value) { syncBase=value; writeLocal(BASE_KEY,value); }
+    function storeBase(value) { syncBase=JSON.parse(JSON.stringify(value)); writeLocal(BASE_KEY,syncBase); }
     function markConflict(remote) {
       conflictRemote=remote;
       serverReady=false;
