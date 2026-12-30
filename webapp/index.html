@@ -781,6 +781,7 @@
         <button id="quickPlan"><b>▦</b>График</button>
         <button id="quickExpense"><b>−</b>Расход</button>
       </div>
+      <button class="btn btn-primary" id="quickAutoBook" style="margin-bottom:12px">⚡ Авто-доп. смена · GEEK</button>
       <div class="panel2 next2"><div><small>Следующая смена в календаре</small><strong id="nextShift">Не запланирована</strong></div><button class="tiny-btn" id="quickCalendar">Календарь ›</button></div>
       <div class="panel2">
         <h3>Цель по заработку</h3>
@@ -1004,11 +1005,37 @@
       <div class="insight-note">Лига рассчитывается только по твоим данным на этом устройстве/в твоём аккаунте. Общего онлайн-рейтинга и публикации заработка нет.</div>
     </div>
 
+    <div id="screen-autobook" class="screen">
+      <div class="cal-header"><h2>⚡ Авто-доп. смена</h2><button class="tiny-btn" id="abRefresh">Обновить</button></div>
+      <div class="hero2"><div class="kicker">DC1 · GEEK</div><strong>AutoBook</strong><small>Проверяет только выбранные даты и смены примерно каждые 10 минут, даже с закрытым приложением. После подтверждения поиск прекращается.</small></div>
+      <div id="abStatus" class="insight-card" role="status">Подключение к серверу…</div>
+      <div class="panel2" id="abBinding" hidden>
+        <h3>Рабочий ID</h3>
+        <p>Один подтверждённый личный ID на аккаунт. Не вводи чужие данные.</p>
+        <input id="abEmployee" class="budget-input" inputmode="numeric" maxlength="8" placeholder="8 цифр" aria-label="Рабочий ID">
+        <label class="check-row"><input id="abOwn" type="checkbox"> Это мой рабочий ID</label>
+        <button class="btn btn-secondary" id="abBind">Привязать ID</button>
+        <p id="abBindingInfo"></p>
+      </div>
+      <div class="panel2" id="abForm" hidden>
+        <h3>Добавить даты</h3>
+        <div class="two-col"><div><label for="abDate">Дата</label><input id="abDate" class="budget-input" type="date"></div><div><label for="abShift">Смена</label><select id="abShift" class="budget-input"><option value="day">☀ Дневная</option><option value="night">☾ Ночная</option></select></div></div>
+        <button class="btn btn-secondary" id="abAddDate">＋ Добавить дату</button>
+        <div id="abDraft" class="budget-history"></div>
+        <label class="check-row"><input id="abConsent" type="checkbox"> Поручаю автоматически записать меня на выбранные смены GEEK; обязуюсь проверить уведомление.</label>
+        <button class="btn btn-primary" id="abStart">Запустить поиск</button>
+      </div>
+      <div class="panel2"><h3>Мои заявки</h3><div id="abJobs" class="budget-history"><p>Заявок пока нет.</p></div></div>
+      <button class="btn btn-secondary" id="abWebsite">Открыть страницу организатора ↗</button>
+      <p class="insight-note">Отмена поиска не отменяет уже взятую рабочую смену. Реальную запись можно отменить только на странице организатора.</p>
+    </div>
+
     <div id="screen-more" class="screen">
       <div class="cal-header"><h2>Ещё</h2></div>
       <div class="panel2 safety-actions">
         <h3>Работа и прогресс</h3>
         <button class="btn btn-secondary" id="openLeague">🏅 Моя лига</button>
+        <button class="btn btn-primary" id="openAutoBook">⚡ Авто-доп. смена</button>
         <button class="btn btn-secondary" id="openExtras">➕ Доп. смены</button>
         <button class="btn btn-secondary" id="openUrlop">🔗 Урлоп</button>
       </div>
@@ -1787,7 +1814,7 @@
       const nav = document.getElementById('bottomNav');
       const navScreens = {
         'screen-main':'main', 'screen-calendar':'calendar', 'screen-budget':'budget',
-        'screen-analytics':'analytics', 'screen-league':'more', 'screen-more':'more'
+        'screen-analytics':'analytics', 'screen-league':'more', 'screen-more':'more', 'screen-autobook':'more'
       };
       if (navScreens[id]) {
         nav.style.display = 'flex';
@@ -2337,6 +2364,92 @@
     byId('openLeague').onclick=()=>{showScreen('screen-league');renderLeague();};
     byId('openExtras').onclick=()=>{const url='https://script.google.com/macros/s/AKfycbxOKdlylRGO1TWcUZ-I02kNnI_XuqMdaIl7M1lMZWImzstcUteFLsqi28OF07Me2vn-8Q/exec';if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank','noopener');};
     byId('openUrlop').onclick=()=>{const url='https://script.google.com/macros/s/AKfycbxx46cAq8SH7zh-aqAule9hb5AxYQlAd139D1jy39ocITanZF8eHfpfmelQdxiRUZA/exec';if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank','noopener');};
+
+    // AutoBook is a separate server-side queue; never included in the old
+    // user_data snapshot, which prevents client sync from replaying old jobs.
+    const abDraft = new Map();
+    const abStates={pending:'Ищем',checking:'Проверяем',attempting:'Записываем',verify:'Перепроверим ответ',verifying:'Перепроверяем',booked:'✅ Взята',unknown:'⚠ Проверь сайт',blocked:'Остановлено',cancelled:'Поиск отменён',expired:'Дата прошла'};
+    let abBusy=false;
+    const abMsg=(text)=>{byId('abStatus').textContent=text;};
+    async function abFetch(body){
+      if(!API_BASE||!INIT_DATA)throw Error('Открой Mini App внутри Telegram с подключённым сервером.');
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+      try{
+        const res=await fetch(API_BASE+'/api/autobook',{method:body?'PUT':'GET',headers:{Authorization:'tma '+INIT_DATA,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});
+        if(res.status===404||res.status===503)throw Error('Функция пока не подключена на сервере.');
+        const data=await res.json();
+        if(!res.ok)throw Error(data.error||'Ошибка сервера '+res.status);
+        return data;
+      }finally{clearTimeout(timer);}
+    }
+    function abRow(title,subtitle,button,action){
+      const row=document.createElement('div');row.className='budget-entry';
+      const box=document.createElement('div');box.className='budget-entry-main';
+      const name=document.createElement('div');name.className='budget-entry-title';name.textContent=title;
+      const note=document.createElement('div');note.className='budget-entry-meta';note.textContent=subtitle;
+      box.append(name,note);row.append(box);
+      if(button){const x=document.createElement('button');x.className='tiny-btn';x.type='button';x.textContent=button;x.onclick=action;row.append(x);}
+      return row;
+    }
+    function abRenderDraft(){
+      const box=byId('abDraft');box.replaceChildren();
+      for(const [date,shift] of [...abDraft].sort())box.append(abRow(date,shift==='day'?'☀ Дневная':'☾ Ночная','Убрать',()=>{abDraft.delete(date);abRenderDraft();}));
+      byId('abStart').disabled=abBusy||!abDraft.size;
+    }
+    function abRender(data){
+      byId('abBinding').hidden=!data.enabled;
+      byId('abForm').hidden=!data.binding?.approved;
+      if(!data.enabled){abMsg('AutoBook пока выключен на сервере.');return;}
+      const binding=data.binding;
+      byId('abEmployee').value=binding?.employee_id||'';
+      byId('abEmployee').disabled=!!binding?.approved;
+      byId('abOwn').disabled=!!binding?.approved;
+      byId('abBind').disabled=!!binding?.approved;
+      byId('abBindingInfo').textContent=binding?.approved?'✅ ID подтверждён':binding?'Ожидает подтверждения. Отправь боту /autobook_id и покажи администратору подтверждение своего рабочего ID.':'Привяжи свой личный ID.';
+      abMsg(binding?.approved?'Готово к поиску · только GEEK':'Сначала подтверди свой рабочий ID.');
+      const box=byId('abJobs');box.replaceChildren();
+      for(const job of data.jobs||[]){
+        const title=job.day+' · '+(job.shift==='day'?'☀ День':'☾ Ночь');
+        const next=job.status==='pending'&&job.next_check?' · след. ~'+new Date(job.next_check*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Warsaw'}):'';
+        const subtitle=(abStates[job.status]||'Неизвестный статус')+next+(job.detail?' · '+job.detail:'');
+        box.append(abRow(title,subtitle,['pending','checking'].includes(job.status)?'Стоп':null,()=>{if(confirm('Остановить поиск этой даты?'))abAction({action:'cancel',id:job.id});}));
+      }
+      if(!box.children.length)box.textContent='Заявок пока нет.';
+      abRenderDraft();
+    }
+    async function abAction(body){
+      if(abBusy)return;abBusy=true;abRenderDraft();
+      byId('abRefresh').disabled=true;abMsg('Подключение…');
+      try{const data=await abFetch(body);if(body?.action==='start'){abDraft.clear();byId('abConsent').checked=false;}abRender(data);}
+      catch(e){abMsg(e.message||'Нет связи с сервером.');}
+      finally{abBusy=false;byId('abRefresh').disabled=false;abRenderDraft();}
+    }
+    function openAutoBook(){
+      showScreen('screen-autobook');
+      const now=new Date(),max=new Date();max.setDate(max.getDate()+90);
+      byId('abDate').min=getLocalDateKey();byId('abDate').max=dateKey(max.getFullYear(),max.getMonth(),max.getDate());
+      if(!byId('abDate').value)byId('abDate').value=getLocalDateKey();
+      abAction();
+    }
+    byId('openAutoBook').onclick=openAutoBook;
+    byId('quickAutoBook').onclick=openAutoBook;
+    byId('abRefresh').onclick=()=>abAction();
+    byId('abWebsite').onclick=()=>byId('openExtras').click();
+    byId('abBind').onclick=()=>{
+      const employee=byId('abEmployee').value.trim();
+      if(!/^\d{8}$/.test(employee)||!byId('abOwn').checked){abMsg('Введи свой восьмизначный ID и подтверди принадлежность.');return;}
+      abAction({action:'bind',employee_id:employee,own_id:true});
+    };
+    byId('abAddDate').onclick=()=>{
+      const date=byId('abDate').value;
+      if(!date||!byId('abDate').checkValidity()||abDraft.size>=20&&!abDraft.has(date)){abMsg('Выбери до 20 дат в пределах 90 дней.');return;}
+      abDraft.set(date,byId('abShift').value);abRenderDraft();
+    };
+    byId('abStart').onclick=()=>{
+      if(!abDraft.size||!byId('abConsent').checked){abMsg('Добавь даты и подтверди автоматическую запись.');return;}
+      const requests=[...abDraft].map(([date,shift])=>({date,shift}));
+      abAction({action:'start',consent:true,requests});
+    };
 
     async function init() {
       load();

@@ -21,10 +21,21 @@ telegram = """window.Telegram={WebApp:{initData:'synthetic',initDataUnsafe:{user
 cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, PUT, OPTIONS"}
 def setup(browser,initial,local=None,dirty=False,baseline=None,offline=False):
     ctx=browser.new_context(viewport={"width":360,"height":800},accept_downloads=True)
-    data={"remote":copy.deepcopy(initial),"puts":[],"offline":offline}
+    data={"remote":copy.deepcopy(initial),"puts":[],"offline":offline,"ab_jobs":[],"ab_binding":{"employee_id":"00000001","approved":1}}
     def route(r):
         if r.request.method=="OPTIONS": r.fulfill(status=204,headers=cors);return
         if data["offline"]: r.abort();return
+        if r.request.url.endswith("/api/autobook"):
+            if r.request.method=="PUT":
+                payload=r.request.post_data_json
+                if payload["action"]=="start":
+                    assert payload["consent"] is True
+                    data["ab_jobs"]=[{"id":i+1,**job,"status":"pending","detail":"","next_check":0} for i,job in enumerate(payload["requests"])]
+                elif payload["action"]=="cancel":
+                    for job in data["ab_jobs"]:
+                        if job["id"]==payload["id"]:job["status"]="cancelled"
+            r.fulfill(json={"enabled":True,"binding":data["ab_binding"],"jobs":data["ab_jobs"]},headers=cors)
+            return
         if r.request.method=="PUT":
             payload=r.request.post_data_json["data"];data["puts"].append(payload);data["remote"]=payload
             r.fulfill(json={"ok":True},headers=cors)
@@ -81,7 +92,18 @@ with sync_playwright() as pw:
     assert "Дата" in Path(file.value.path()).read_text(encoding="utf-8-sig")
     click(p,"openExtras");assert "google.com" in p.evaluate("window.lastLink")
     click(p,"openUrlop");assert "google.com" in p.evaluate("window.lastLink")
-    click(p,"openLeague");assert p.locator("#leagueName").is_visible()
+    click(p,"openAutoBook");p.locator("#abForm").wait_for(state="visible")
+    p.locator("#abDate").fill(today);click(p,"abAddDate")
+    from datetime import timedelta
+    tomorrow=(date.today()+timedelta(days=1)).isoformat()
+    p.locator("#abDate").fill(tomorrow);p.locator("#abShift").select_option("night");click(p,"abAddDate")
+    p.locator("#abConsent").check();click(p,"abStart")
+    p.wait_for_function("document.getElementById('abJobs').textContent.includes('Ищем')")
+    assert len(d["ab_jobs"])==2 and d["ab_jobs"][1]["shift"]=="night"
+    p.locator("#abJobs button").first.click()
+    p.wait_for_function("document.getElementById('abJobs').textContent.includes('Поиск отменён')")
+    assert d["ab_jobs"][0]["status"]=="cancelled"
+    click(p,"dataCenterBtn");click(p,"openLeague");assert p.locator("#leagueName").is_visible()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     ctx.close()
