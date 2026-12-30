@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -13,7 +14,7 @@ from aiohttp import web
 from bot.api import create_app
 from bot.config import BOT_TOKEN, DATABASE_URL, DB_ENV_NAMES, PORT, SQLITE_PATH, webapp_url
 from bot.storage import make_storage
-from bot.handlers import start
+from bot.handlers import start, autobook as autobook_handlers
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -64,13 +65,29 @@ async def main() -> None:
 
     # Подключаем роутеры
     dp.include_router(start.router)
+    dp.include_router(autobook_handlers.router)
 
     logger.info("Переменные окружения (имена), связанные с БД/Railway: %s", DB_ENV_NAMES or "нет")
     storage = make_storage(DATABASE_URL, SQLITE_PATH)
     await storage.init()
     dp["storage"] = storage
 
-    runner = web.AppRunner(create_app(BOT_TOKEN, storage))
+    autobook = None
+    if os.getenv("AUTOBOOK_ENABLED") == "1":
+        try:
+            from bot.autobook_store import AutoBookStore
+            from bot.autobook_worker import scheduler as autobook_scheduler
+            if not autobook_handlers.admins():
+                raise ValueError("AUTOBOOK_ADMIN_IDS missing")
+            autobook = AutoBookStore(os.environ["AUTOBOOK_DB_PATH"])
+            if os.path.realpath(autobook.path) == os.path.realpath(SQLITE_PATH):
+                raise ValueError("AutoBook must use separate storage")
+            await autobook.init()
+        except Exception as exc:
+            logger.error("AutoBook disabled; setup incomplete (%s)", type(exc).__name__)
+            autobook = None
+    dp["autobook"] = autobook
+    runner = web.AppRunner(create_app(BOT_TOKEN, storage, autobook))
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", PORT).start()
     logger.info("API слушает порт %s", PORT)
@@ -84,9 +101,13 @@ async def main() -> None:
 
     logger.info("Бот запускается...")
     scheduler_task = asyncio.create_task(motivation_scheduler(bot, storage))
+    autobook_task = asyncio.create_task(autobook_scheduler(bot, autobook)) if autobook else None
     try:
         await dp.start_polling(bot)
     finally:
+        if autobook_task:
+            autobook_task.cancel()
+            await asyncio.gather(autobook_task, return_exceptions=True)
         scheduler_task.cancel()
         try:
             await scheduler_task

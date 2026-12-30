@@ -1,0 +1,2 @@
+# Optional; installed only on the AutoBook server.
+playwright==1.51.0

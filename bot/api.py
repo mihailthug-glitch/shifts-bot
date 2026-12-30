@@ -66,12 +66,16 @@ async def health(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
-def create_app(bot_token: str, storage) -> web.Application:
+def create_app(bot_token: str, storage, autobook=None) -> web.Application:
+    from bot.autobook_api import get_autobook, put_autobook
     app = web.Application(middlewares=[cors_middleware], client_max_size=MAX_BODY)
     app["bot_token"] = bot_token
     app["storage"] = storage
+    app["autobook"] = autobook
     app.router.add_get("/", health)
     app.router.add_get("/health", health)
     app.router.add_get("/api/data", get_data)
     app.router.add_put("/api/data", put_data)
+    app.router.add_get("/api/autobook", get_autobook)
+    app.router.add_put("/api/autobook", put_autobook)
     return app
